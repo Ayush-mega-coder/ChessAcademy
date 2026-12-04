@@ -1,0 +1,107 @@
+# 64 Squares Chess Academy
+
+A modern chess-learning web app: interactive tactical puzzles, a daily puzzle, move-by-move opening courses
+(full Caro-Kann course plus five sample courses), learning paths, and progress tracking with rating, streaks
+and achievements.
+
+Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**,
+**chess.js** (all chess rules) and **react-chessboard** (board UI).
+
+## Quick start
+
+Requires **Node.js 20.9+** (developed on Node 22).
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000.
+
+### Production
+
+```bash
+npm run build
+```
+
+```bash
+npm start
+```
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server with hot reload |
+| `npm run build` / `npm start` | Production build / serve it |
+| `npm run typecheck` | TypeScript, no emit |
+| `npm run lint` | ESLint (Next.js core-web-vitals + TS rules) |
+| `npm test` | Vitest unit tests — includes replaying **every puzzle solution and every opening line** through chess.js |
+| `npm run test:e2e` | Playwright end-to-end tests against the production server (run `npm run build` first) |
+| `npm run check` | typecheck + lint + unit tests + production build |
+
+First-time E2E setup on a new machine (downloads Chromium for Playwright):
+
+```bash
+npx playwright install chromium
+```
+
+## Features
+
+- **Homepage** — hero, live playable board preview, popular openings, daily challenge, learning paths, progress & streak preview.
+- **Chessboard** (`src/components/board/ChessBoard.tsx`) — drag & drop, click-to-move, selected square, legal-move dots/capture rings,
+  last-move and check highlights, promotion picker (incl. under-promotion), board flipping. Every move is validated by chess.js.
+- **Analysis board** (`/board`) — undo, restart, flip, FEN import/export, PGN import/export, game status (check, mate, stalemate, draws).
+- **Puzzles** (`/puzzles`, `/puzzles/daily`) — FEN start positions, SAN *or* UCI solutions, automatic opponent replies,
+  correct/incorrect detection (any checkmate accepted on the final move), two-level hints, animated solution, explanations,
+  restart/next, difficulty, rating and themes, filters, session score, Elo-style puzzle rating (first attempt only).
+- **Opening trainer** (`/openings/[slug]`) — Learn mode (step through with commentary, arrow keys, play the move yourself) and
+  Practice mode (find your side's moves; opponent auto-plays; mistakes counted; hints). Each course has ECO code, introduction,
+  strategic ideas, variations, common mistakes and typical middlegame plans.
+- **Dashboard** (`/dashboard`) — rating chart, streak calendar, course & path progress, achievements, recent puzzles, reset.
+- **Learning paths** (`/learn`) — Beginner, Intermediate, Advanced; steps complete automatically.
+
+## Project structure
+
+```
+src/
+  app/                 routes (server components) + proxy.ts (real 404s for unknown courses)
+  components/          board/, puzzles/, openings/, dashboard/, home/, layout/, ui/
+  data/                puzzles.ts, openings/*.ts, paths.ts — plain typed data
+  lib/chess/           SAN/UCI parsing, line validation, status helpers, annotated-line parser
+  lib/puzzles/         pure puzzle engine, rating, daily selection
+  lib/progress/        data model, pure reducers, achievements, repository + store, hooks
+tests/unit/            Vitest
+tests/e2e/             Playwright
+```
+
+## Adding content
+
+**Puzzle** — append to `src/data/puzzles.ts`:
+
+```ts
+{ id: "p020", title: "…", fen: "<FEN, solver to move>", solution: ["Qxf7+", "Kh8", "Qf8#"], // or UCI: ["h5f7", …]
+  rating: 1300, difficulty: "Intermediate", themes: ["Mate in 2"], goal: "White to move and mate in two.", explanation: "…" }
+```
+
+**Opening lesson** — lines are PGN-like text with `{comments}`:
+
+```ts
+moves: line(`1. e4 {Comment on e4} c6 2. d4 d5 {Comment on d5}`)
+```
+
+Run `npm test`: it fails if any move is illegal, if written SAN differs from canonical SAN, or if a "Mate in N" puzzle doesn't end in mate.
+
+## Accounts & cloud storage (next step)
+
+Progress is stored in `localStorage` through the `ProgressRepository` interface (`src/lib/progress/repository.ts`).
+To add accounts: implement `ProgressRepository` against your API (e.g. NextAuth + Postgres), then call
+`setProgressRepository(new CloudProgressRepository(userId))` after sign-in. All state changes are pure reducers in
+`src/lib/progress/reducers.ts`, so they can run identically on the server.
+
+## Deployment
+
+Any Node host works (`npm run build && npm start`). On Vercel, import the repository — no environment variables are required.

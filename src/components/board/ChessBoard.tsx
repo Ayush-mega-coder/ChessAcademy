@@ -1,0 +1,195 @@
+"use client";
+
+import { useMemo, useState, type CSSProperties } from "react";
+import { Chess, type Square } from "chess.js";
+import { Chessboard, type Arrow, type PieceDropHandlerArgs, type SquareHandlerArgs, type PieceHandlerArgs } from "react-chessboard";
+import { checkedKingSquare, isPromotionMove, type MoveInput, type PromotionPiece } from "@/lib/chess/moves";
+import { PromotionPicker } from "./PromotionPicker";
+
+export type HighlightKind = "hint" | "wrong" | "good" | "focus";
+
+export interface ChessBoardProps {
+  /** Position to display. The board is controlled: the parent owns the game. */
+  fen: string;
+  orientation?: "white" | "black";
+  /**
+   * Called with a legal move chosen by the user (drag or click).
+   * Return true when the parent accepted it.
+   */
+  onMove?: (move: MoveInput) => boolean;
+  /** When false, pieces cannot be moved. */
+  interactive?: boolean;
+  /** Restrict moving to one colour (e.g. the puzzle solver). Defaults to the side to move. */
+  movableColor?: "w" | "b";
+  lastMove?: { from: string; to: string } | null;
+  highlights?: Partial<Record<string, HighlightKind>>;
+  arrows?: Arrow[];
+  id?: string;
+  showNotation?: boolean;
+  className?: string;
+}
+
+const HIGHLIGHT_STYLES: Record<HighlightKind, CSSProperties> = {
+  hint: { boxShadow: "inset 0 0 0 4px rgba(242, 201, 76, 0.95)", background: "rgba(242, 201, 76, 0.28)" },
+  wrong: { background: "rgba(255, 107, 122, 0.55)" },
+  good: { background: "rgba(60, 207, 145, 0.5)" },
+  focus: { boxShadow: "inset 0 0 0 4px rgba(157, 189, 255, 0.9)" },
+};
+
+const LAST_MOVE_STYLE: CSSProperties = { background: "rgba(110, 157, 255, 0.38)" };
+const SELECTED_STYLE: CSSProperties = { background: "rgba(74, 127, 255, 0.6)" };
+const CHECK_STYLE: CSSProperties = {
+  background: "radial-gradient(circle, rgba(255, 70, 90, 0.95) 0%, rgba(255, 70, 90, 0.55) 40%, rgba(255, 70, 90, 0) 75%)",
+};
+const DOT_STYLE: CSSProperties = {
+  background: "radial-gradient(circle, rgba(13, 22, 44, 0.42) 22%, transparent 24%)",
+  cursor: "pointer",
+};
+const CAPTURE_STYLE: CSSProperties = {
+  background: "radial-gradient(circle, transparent 58%, rgba(13, 22, 44, 0.42) 60%)",
+  cursor: "pointer",
+};
+
+function safeGame(fen: string): Chess {
+  try {
+    return new Chess(fen);
+  } catch {
+    return new Chess();
+  }
+}
+
+export function ChessBoard({
+  fen,
+  orientation = "white",
+  onMove,
+  interactive = true,
+  movableColor,
+  lastMove,
+  highlights,
+  arrows,
+  id = "board",
+  showNotation = true,
+  className,
+}: ChessBoardProps) {
+  const game = useMemo(() => safeGame(fen), [fen]);
+  // Selection is tied to the FEN it was made in, so it clears itself when the position changes.
+  const [selection, setSelection] = useState<{ fen: string; square: Square } | null>(null);
+  const [pending, setPending] = useState<{ fen: string; from: Square; to: Square } | null>(null);
+
+  const selected = selection?.fen === fen ? selection.square : null;
+  const pendingPromotion = pending?.fen === fen ? pending : null;
+  const turn = game.turn();
+  const canMoveColor = (color: "w" | "b") =>
+    interactive && !game.isGameOver() && color === turn && (!movableColor || movableColor === color);
+
+  const legalTargets = useMemo(() => {
+    if (!selected) return [];
+    return game.moves({ square: selected, verbose: true });
+  }, [game, selected]);
+
+  const commit = (from: Square, to: Square, promotion?: PromotionPiece): boolean => {
+    setSelection(null);
+    if (!onMove) return false;
+    return onMove({ from, to, promotion });
+  };
+
+  const attempt = (from: Square, to: Square): boolean => {
+    const legal = game.moves({ square: from, verbose: true }).some((m) => m.to === to);
+    if (!legal) return false;
+    if (isPromotionMove(game, from, to)) {
+      setSelection(null);
+      setPending({ fen, from, to });
+      return false; // board snaps back; the picker completes the move
+    }
+    return commit(from, to);
+  };
+
+  const pieceColorAt = (square: Square): "w" | "b" | null => game.get(square)?.color ?? null;
+
+  const handleSquareClick = ({ square }: SquareHandlerArgs) => {
+    if (!interactive) return;
+    const sq = square as Square;
+    if (selected && sq !== selected && legalTargets.some((m) => m.to === sq)) {
+      attempt(selected, sq);
+      return;
+    }
+    const color = pieceColorAt(sq);
+    if (color && canMoveColor(color)) {
+      setSelection(sq === selected ? null : { fen, square: sq });
+    } else {
+      setSelection(null);
+    }
+  };
+
+  const handleDrop = ({ sourceSquare, targetSquare }: PieceDropHandlerArgs): boolean => {
+    if (!targetSquare || sourceSquare === targetSquare) return false;
+    return attempt(sourceSquare as Square, targetSquare as Square);
+  };
+
+  const canDrag = ({ piece, square }: PieceHandlerArgs) => {
+    if (!square) return false;
+    const color = piece.pieceType[0] as "w" | "b";
+    return canMoveColor(color);
+  };
+
+  const squareStyles = useMemo(() => {
+    const styles: Record<string, CSSProperties> = {};
+    const add = (sq: string, style: CSSProperties) => {
+      styles[sq] = { ...styles[sq], ...style };
+    };
+    if (lastMove) {
+      add(lastMove.from, LAST_MOVE_STYLE);
+      add(lastMove.to, LAST_MOVE_STYLE);
+    }
+    const kingSq = checkedKingSquare(game);
+    if (kingSq) add(kingSq, CHECK_STYLE);
+    if (highlights) {
+      for (const [sq, kind] of Object.entries(highlights)) if (kind) add(sq, HIGHLIGHT_STYLES[kind]);
+    }
+    if (selected) {
+      add(selected, SELECTED_STYLE);
+      for (const m of legalTargets) add(m.to, game.get(m.to) || m.isEnPassant() ? CAPTURE_STYLE : DOT_STYLE);
+    }
+    return styles;
+  }, [game, lastMove, highlights, selected, legalTargets]);
+
+  return (
+    <div
+      className={`board-root relative aspect-square w-full select-none overflow-hidden rounded-xl shadow-[0_30px_80px_-20px_rgba(10,20,50,0.9)] ring-1 ring-azure-300/15 ${className ?? ""}`}
+      data-testid={`${id}-container`}
+      data-fen={fen}
+    >
+      <Chessboard
+        options={{
+          id,
+          position: fen,
+          boardOrientation: orientation,
+          onPieceDrop: handleDrop,
+          onSquareClick: handleSquareClick,
+          canDragPiece: canDrag,
+          allowDragging: interactive,
+          squareStyles,
+          arrows: arrows ?? [],
+          showNotation,
+          animationDurationInMs: 220,
+          boardStyle: { borderRadius: 0 },
+          lightSquareStyle: { backgroundColor: "#dfe6f2" },
+          darkSquareStyle: { backgroundColor: "#6079a6" },
+          darkSquareNotationStyle: { color: "#dfe6f2", fontWeight: 600 },
+          lightSquareNotationStyle: { color: "#6079a6", fontWeight: 600 },
+          dropSquareStyle: { boxShadow: "inset 0 0 0 4px rgba(74, 127, 255, 0.85)" },
+        }}
+      />
+      {pendingPromotion && (
+        <PromotionPicker
+          color={turn}
+          onCancel={() => setPending(null)}
+          onSelect={(piece) => {
+            setPending(null);
+            commit(pendingPromotion.from, pendingPromotion.to, piece);
+          }}
+        />
+      )}
+    </div>
+  );
+}

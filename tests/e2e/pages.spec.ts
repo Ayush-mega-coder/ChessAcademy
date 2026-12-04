@@ -1,0 +1,68 @@
+import { expect, test } from "@playwright/test";
+import { trackErrors } from "./helpers";
+
+const ROUTES = [
+  "/",
+  "/puzzles",
+  "/puzzles/daily",
+  "/openings",
+  "/openings/caro-kann",
+  "/openings/sicilian",
+  "/openings/french",
+  "/openings/italian",
+  "/openings/queens-gambit",
+  "/openings/london",
+  "/learn",
+  "/dashboard",
+  "/board",
+];
+
+const VIEWPORTS = [
+  { name: "mobile", width: 375, height: 812 },
+  { name: "tablet", width: 820, height: 1180 },
+  { name: "desktop", width: 1440, height: 900 },
+];
+
+for (const vp of VIEWPORTS) {
+  test.describe(`${vp.name} ${vp.width}px`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+    for (const route of ROUTES) {
+      test(`${route} renders without errors or horizontal overflow`, async ({ page }) => {
+        const errors = trackErrors(page);
+        const res = await page.goto(route, { waitUntil: "networkidle" });
+        expect(res?.status()).toBe(200);
+        await expect(page.locator("h1").first()).toBeVisible();
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow, "page should not scroll horizontally").toBeLessThanOrEqual(1);
+        expect(errors).toEqual([]);
+      });
+    }
+  });
+}
+
+test("homepage has the hero, CTAs and all sections", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Improve Your Chess, One Move at a Time/);
+  await expect(page.getByRole("link", { name: /Start Daily Puzzle/ }).first()).toHaveAttribute("href", "/puzzles/daily");
+  await expect(page.getByRole("link", { name: /Learn Chess Openings/ })).toHaveAttribute("href", "/openings");
+  for (const text of ["Popular openings", "Daily challenge", "Learning paths", "Your progress"]) {
+    await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
+  }
+  await expect(page.locator("#hero-square-e2")).toBeVisible();
+});
+
+test("unknown routes show the 404 page", async ({ page }) => {
+  for (const path of ["/openings/nope", "/openings/another-missing-course", "/no-such-page"]) {
+    const res = await page.goto(path);
+    expect(res?.status(), path).toBe(404);
+  }
+  await expect(page.getByText("This square is empty")).toBeVisible();
+});
+
+test("mobile navigation menu opens", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Toggle menu" }).click();
+  await page.getByRole("link", { name: "Openings", exact: true }).click();
+  await expect(page).toHaveURL(/\/openings$/);
+});

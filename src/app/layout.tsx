@@ -1,0 +1,36 @@
+import type { Metadata, Viewport } from "next";
+import { Fraunces, Geist, Geist_Mono } from "next/font/google";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
+import "./globals.css";
+
+const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const display = Fraunces({ variable: "--font-display-serif", subsets: ["latin"], weight: ["500", "600", "700"] });
+
+export const metadata: Metadata = {
+  title: {
+    default: "64 Squares Chess Academy — Improve Your Chess, One Move at a Time",
+    template: "%s · 64 Squares Chess Academy",
+  },
+  description:
+    "Interactive chess puzzles, opening courses and structured learning paths. Train tactics daily, master the Caro-Kann and track your progress.",
+  applicationName: "64 Squares Chess Academy",
+  keywords: ["chess", "chess puzzles", "chess openings", "Caro-Kann", "chess training", "tactics"],
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b1220",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${display.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col font-sans">
+        <Navbar />
+        <main className="flex-1">{children}</main>
+        <Footer />
+      </body>
+    </html>
+  );
+}
