@@ -278,6 +278,27 @@ function LessonPlayer({ opening, lesson, mode }: { opening: OpeningCourse; lesso
         />
       </div>
       <div className="mx-auto mt-4 w-full max-w-[min(640px,calc(100svh-9rem))] space-y-4">
+        <div className="flex flex-wrap items-center gap-2" data-testid="trainer-controls">
+          {mode === "learn" ? (
+            <>
+              <Button variant="secondary" size="sm" onClick={() => goTo(0)} disabled={index === 0} aria-label="First move">⏮</Button>
+              <Button variant="secondary" size="sm" onClick={() => goTo(index - 1)} disabled={index === 0} data-testid="prev">◀ Prev</Button>
+              <Button size="sm" onClick={() => goTo(index + 1)} disabled={index >= total} data-testid="next-move">Next ▶</Button>
+              <Button variant="secondary" size="sm" onClick={() => goTo(total)} disabled={index >= total} aria-label="Last move">⏭</Button>
+            </>
+          ) : (
+            <>
+              <Button variant="secondary" size="sm" onClick={() => setHint(true)} disabled={finished || !learnerToMove || hint} data-testid="practice-hint">
+                <Icon name="spark" className="h-4 w-4 text-gold" /> Hint
+              </Button>
+              <Button variant="secondary" size="sm" onClick={restart} data-testid="practice-restart">Restart line</Button>
+              <span className="text-xs text-fog-400">Mistakes: <span className="font-semibold text-fog-100" data-testid="mistakes">{mistakes}</span></span>
+            </>
+          )}
+          <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setOrientation((o) => (o === "white" ? "black" : "white"))}>
+            Flip
+          </Button>
+        </div>
         <div className="glass rounded-2xl p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -353,27 +374,6 @@ function LessonPlayer({ opening, lesson, mode }: { opening: OpeningCourse; lesso
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {mode === "learn" ? (
-            <>
-              <Button variant="secondary" size="sm" onClick={() => goTo(0)} disabled={index === 0} aria-label="First move">⏮</Button>
-              <Button variant="secondary" size="sm" onClick={() => goTo(index - 1)} disabled={index === 0} data-testid="prev">◀ Prev</Button>
-              <Button size="sm" onClick={() => goTo(index + 1)} disabled={index >= total} data-testid="next-move">Next ▶</Button>
-              <Button variant="secondary" size="sm" onClick={() => goTo(total)} disabled={index >= total} aria-label="Last move">⏭</Button>
-            </>
-          ) : (
-            <>
-              <Button variant="secondary" size="sm" onClick={() => setHint(true)} disabled={finished || !learnerToMove || hint} data-testid="practice-hint">
-                <Icon name="spark" className="h-4 w-4 text-gold" /> Hint
-              </Button>
-              <Button variant="secondary" size="sm" onClick={restart} data-testid="practice-restart">Restart line</Button>
-              <span className="text-xs text-fog-400">Mistakes: <span className="font-semibold text-fog-100" data-testid="mistakes">{mistakes}</span></span>
-            </>
-          )}
-          <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setOrientation((o) => (o === "white" ? "black" : "white"))}>
-            Flip
-          </Button>
-        </div>
       </div>
     </div>
   );
