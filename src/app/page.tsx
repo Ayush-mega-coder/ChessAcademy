@@ -45,6 +45,9 @@ export default function HomePage() {
               <LinkButton href="/puzzles/themes" size="lg" variant="secondary">
                 <Icon name="puzzle" className="h-5 w-5" /> Tactics
               </LinkButton>
+              <LinkButton href="/board" size="lg" variant="secondary" className="col-span-2">
+                <Icon name="chart" className="h-5 w-5" /> Analyse your game
+              </LinkButton>
             </div>
             <dl className="mt-12 hidden max-w-md grid-cols-3 sm:grid gap-6 border-t border-white/5 pt-8">
               {[
