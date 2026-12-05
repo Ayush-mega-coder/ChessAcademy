@@ -2,11 +2,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { OPENINGS } from "@/data/openings";
 import { ENDGAMES } from "@/data/endgames";
 import { THEMES } from "@/lib/puzzles/themes";
+import { FAMOUS_GAMES } from "@/data/games";
 
 const KNOWN: Record<string, Set<string>> = {
   openings: new Set(OPENINGS.map((o) => o.slug)),
   endgames: new Set(ENDGAMES.map((e) => e.id)),
   themes: new Set(THEMES.map((t) => t.key)),
+  games: new Set(FAMOUS_GAMES.map((g) => g.slug)),
 };
 
 /**
@@ -25,5 +27,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/openings/:slug", "/endgames/:id", "/puzzles/themes/:theme"],
+  matcher: ["/openings/:slug", "/endgames/:id", "/puzzles/themes/:theme", "/games/:slug"],
 };

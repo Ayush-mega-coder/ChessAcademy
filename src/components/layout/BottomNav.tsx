@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 const TABS = [
   { href: "/", label: "Home", icon: "home", match: (p: string) => p === "/" },
   { href: "/puzzles/themes", label: "Puzzles", icon: "puzzle", match: (p: string) => p.startsWith("/puzzles") },
-  { href: "/learn", label: "Learn", icon: "book", match: (p: string) => ["/learn", "/openings", "/endgames"].some((m) => p.startsWith(m)) },
+  { href: "/learn", label: "Learn", icon: "book", match: (p: string) => ["/learn", "/openings", "/endgames", "/games"].some((m) => p.startsWith(m)) },
   { href: "/play", label: "Play", icon: "knight", match: (p: string) => p.startsWith("/play") || p.startsWith("/board") },
   { href: "/dashboard", label: "Progress", icon: "chart", match: (p: string) => p.startsWith("/dashboard") },
 ];

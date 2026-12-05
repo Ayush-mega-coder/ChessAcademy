@@ -27,6 +27,7 @@ export function Footer() {
           <ul className="mt-4 space-y-2 text-sm">
             <li><Link className="text-fog-300 hover:text-azure-300" href="/openings">Opening courses</Link></li>
             <li><Link className="text-fog-300 hover:text-azure-300" href="/endgames">Endgame trainer</Link></li>
+            <li><Link className="text-fog-300 hover:text-azure-300" href="/games">Famous games</Link></li>
             <li><Link className="text-fog-300 hover:text-azure-300" href="/learn">Learning paths</Link></li>
             <li><Link className="text-fog-300 hover:text-azure-300" href="/dashboard">Your progress</Link></li>
           </ul>

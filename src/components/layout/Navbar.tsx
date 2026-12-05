@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/puzzles/themes", label: "Puzzles", match: ["/puzzles"] },
   { href: "/openings", label: "Openings", match: ["/openings"] },
   { href: "/endgames", label: "Endgames", match: ["/endgames"] },
+  { href: "/games", label: "Games", match: ["/games"] },
   { href: "/play", label: "Play", match: ["/play"] },
   { href: "/learn", label: "Learn", match: ["/learn"] },
   { href: "/dashboard", label: "Progress", match: ["/dashboard"] },
@@ -34,6 +35,7 @@ const MENU: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/learn", label: "Learning paths" },
       { href: "/openings", label: "Openings" },
       { href: "/endgames", label: "Endgames" },
+      { href: "/games", label: "Famous games" },
     ],
   },
   {
