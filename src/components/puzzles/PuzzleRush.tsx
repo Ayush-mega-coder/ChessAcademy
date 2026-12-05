@@ -21,7 +21,7 @@ const MODES: { id: RushMode; label: string; detail: string; seconds: number | nu
 ];
 
 const MAX_STRIKES = 3;
-const START_RATING = 500;
+const START_RATING = 1000;
 const REPLY_DELAY = 250;
 
 interface Attempt {

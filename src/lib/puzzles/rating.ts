@@ -1,4 +1,7 @@
 export const K_FACTOR = 32;
+/** Bigger steps for a player's first puzzles, so strong players climb out of easy ones fast. */
+export const PROVISIONAL_K = 64;
+export const PROVISIONAL_GAMES = 20;
 export const MIN_RATING = 400;
 
 export function expectedScore(userRating: number, puzzleRating: number): number {

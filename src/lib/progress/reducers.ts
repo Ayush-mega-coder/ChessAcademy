@@ -1,4 +1,4 @@
-import { updateRating } from "@/lib/puzzles/rating";
+import { PROVISIONAL_GAMES, PROVISIONAL_K, K_FACTOR, updateRating } from "@/lib/puzzles/rating";
 import { unlockAchievements, type Achievement } from "./achievements";
 import { currentStreak } from "./selectors";
 import { type GameResult, type LessonRecord, type ProgressData, type RushMode } from "./types";
@@ -89,7 +89,12 @@ export function applyPuzzleResult(prev: ProgressData, input: PuzzleResultInput):
   const existing = prev.puzzles[input.puzzleId];
   const firstAttempt = !existing;
   const rating = firstAttempt
-    ? updateRating(prev.puzzleRating, input.puzzleRating, input.clean ? 1 : 0)
+    ? updateRating(
+        prev.puzzleRating,
+        input.puzzleRating,
+        input.clean ? 1 : 0,
+        Object.keys(prev.puzzles).length < PROVISIONAL_GAMES ? PROVISIONAL_K : K_FACTOR,
+      )
     : prev.puzzleRating;
 
   let data: ProgressData = {

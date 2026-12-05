@@ -59,8 +59,11 @@ test("homepage has the hero, CTAs and all sections", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Improve Your Chess, One Move at a Time/);
   await expect(page.getByRole("link", { name: /Start Daily Puzzle/ }).first()).toHaveAttribute("href", "/puzzles/daily");
   await expect(page.getByRole("main").getByRole("link", { name: /^Openings$/ })).toHaveAttribute("href", "/openings");
-  for (const text of ["Popular openings", "Famous games", "Learning paths", "Your progress"]) {
+  for (const text of ["Explore", "Famous games", "Learning paths"]) {
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
+  }
+  for (const text of ["Popular openings", "Your progress"]) {
+    await expect(page.getByText(text, { exact: true })).toHaveCount(0);
   }
   // Today's puzzle replaces the free-play hero board.
   await expect(page.getByTestId("home-daily-container")).toBeVisible();
