@@ -133,3 +133,9 @@ npm run puzzles:build -- path/to/lichess_db_puzzle.csv
 `public/engine/` holds the single-threaded "lite" WebAssembly build of Stockfish 19 (from the `stockfish` npm
 package, GPLv3 — see `public/engine/README.md`). It runs in a Web Worker in the browser; no server or special
 headers are needed.
+
+## Accounts (optional)
+
+Google / email sign-in, public profiles (`/u/<username>`), cloud-synced progress, game history and a leaderboard,
+powered by [Supabase](https://supabase.com). Without the two `NEXT_PUBLIC_SUPABASE_*` variables the site runs exactly as
+before, with progress kept in the browser. Setup steps: [docs/ACCOUNTS_SETUP.md](docs/ACCOUNTS_SETUP.md).

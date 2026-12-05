@@ -7,6 +7,8 @@ import { Logo } from "./Logo";
 import { useProgress } from "@/lib/progress/useProgress";
 import { currentStreak } from "@/lib/progress/selectors";
 import { useToday } from "@/lib/progress/useToday";
+import { AccountButton } from "@/components/account/AccountButton";
+import { useAccount } from "@/lib/account/account";
 
 const LINKS = [
   { href: "/puzzles/themes", label: "Puzzles", match: ["/puzzles"] },
@@ -60,10 +62,17 @@ export function Navbar() {
   const today = useToday();
   const streak = hydrated && today ? currentStreak(progress, today) : 0;
   const rating = hydrated ? progress.puzzleRating : null;
+  const account = useAccount();
+  const menu =
+    account.status === "signed-in" && account.profile
+      ? [...MENU, { title: "Account", links: [{ href: `/u/${account.profile.username}`, label: "My profile" }, { href: "/leaderboard", label: "Leaderboard" }, { href: "/settings", label: "Settings" }] }]
+      : account.status === "signed-out"
+        ? [...MENU, { title: "Account", links: [{ href: "/login", label: "Sign in" }, { href: "/leaderboard", label: "Leaderboard" }] }]
+        : MENU;
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/5 bg-ink-900/75 backdrop-blur-xl">
-      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Logo />
         <ul className="hidden items-center gap-1 lg:flex">
           {LINKS.map((l) => (
@@ -79,7 +88,7 @@ export function Navbar() {
             </li>
           ))}
         </ul>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <Link
             href="/dashboard"
             className="hidden items-center gap-3 rounded-xl bg-ink-700/60 px-3 py-1.5 text-xs ring-1 ring-white/10 transition hover:ring-azure-300/30 sm:flex"
@@ -93,9 +102,10 @@ export function Navbar() {
               Rating <span className="tabular-nums font-semibold text-fog-50">{rating ?? "—"}</span>
             </span>
           </Link>
+          <AccountButton />
           <button
             type="button"
-            className="rounded-lg p-2 text-fog-200 hover:bg-white/5 lg:hidden"
+            className="shrink-0 rounded-lg p-2 text-fog-200 hover:bg-white/5 lg:hidden"
             aria-label="Toggle menu"
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
@@ -109,7 +119,7 @@ export function Navbar() {
       {open && (
         <div className="max-h-[calc(100svh-4rem)] overflow-y-auto border-t border-white/5 px-4 pb-6 lg:hidden animate-fade-up">
           <div className="grid gap-5 pt-4 sm:grid-cols-2">
-            {MENU.map((group) => (
+            {menu.map((group) => (
               <div key={group.title}>
                 <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-fog-500">{group.title}</p>
                 <ul className="mt-1 grid gap-0.5">

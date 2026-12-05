@@ -169,7 +169,7 @@ export default function HomePage() {
         <SectionHeading
           eyebrow="Your progress"
           title="Streaks, rating and achievements"
-          description="Solve a puzzle or finish a lesson every day to keep your streak alive. Progress is saved in this browser — accounts and cloud sync are coming."
+          description="Solve a puzzle or finish a lesson every day to keep your streak alive. Sign in to save it on every device."
         />
         <div className="mt-10">
           <ProgressPreview />

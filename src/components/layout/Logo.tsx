@@ -24,11 +24,11 @@ export function LogoMark({ className = "h-9 w-9" }: { className?: string }) {
 
 export function Logo() {
   return (
-    <Link href="/" className="group flex items-center gap-2.5" aria-label="64 Squares Chess Academy — home">
+    <Link href="/" className="group flex min-w-0 shrink items-center gap-2.5" aria-label="64 Squares Chess Academy — home">
       <LogoMark className="h-9 w-9 transition-transform duration-300 group-hover:rotate-[8deg]" />
-      <span className="leading-none">
+      <span className="min-w-0 leading-none">
         <span className="block font-display text-lg font-semibold tracking-tight text-fog-50">64 Squares</span>
-        <span className="block text-[10px] font-semibold uppercase tracking-[0.28em] text-azure-400">Chess Academy</span>
+        <span className="block truncate text-[10px] font-semibold uppercase tracking-[0.2em] text-azure-400 sm:tracking-[0.28em]">Chess Academy</span>
       </span>
     </Link>
   );

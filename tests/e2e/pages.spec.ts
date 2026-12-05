@@ -24,6 +24,9 @@ const ROUTES = [
   "/games",
   "/games/opera-game",
   "/openings/ruy-lopez",
+  "/login",
+  "/leaderboard",
+  "/settings",
 ];
 
 const VIEWPORTS = [

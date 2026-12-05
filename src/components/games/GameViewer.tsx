@@ -215,6 +215,7 @@ export function GameViewer({ game }: { game: FamousGame }) {
           </Button>
         )}
 
+        {game.highlights.length > 0 && (
         <div className="glass rounded-2xl p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-fog-400">Key moments</p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -233,6 +234,7 @@ export function GameViewer({ game }: { game: FamousGame }) {
             ))}
           </div>
         </div>
+        )}
 
         <div className="glass rounded-2xl p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-fog-400">Moves</p>
@@ -255,7 +257,7 @@ export function GameViewer({ game }: { game: FamousGame }) {
               );
             })}
           </div>
-          <p className="mt-2 text-[11px] text-fog-500">Gold moves have a note.</p>
+          {game.moves.some((m) => m.comment) && <p className="mt-2 text-[11px] text-fog-500">Gold moves have a note.</p>}
         </div>
       </aside>
     </div>
