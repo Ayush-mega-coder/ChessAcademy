@@ -22,11 +22,40 @@ export interface SearchResult {
   pv: string[];
 }
 
+export interface EngineScore {
+  type: "cp" | "mate";
+  value: number;
+}
+
+export interface EngineLine {
+  /** From the side to move's point of view. */
+  score: EngineScore;
+  /** Principal variation in UCI. */
+  pv: string[];
+  depth: number;
+}
+
+export interface AnalyseOptions {
+  depth?: number;
+  movetime?: number;
+  /** Number of best lines to report (Stockfish MultiPV). */
+  multipv?: number;
+  signal?: AbortSignal;
+  onInfo?: (result: AnalyseResult) => void;
+}
+
+export interface AnalyseResult {
+  lines: EngineLine[];
+  bestMove: string | null;
+  depth: number;
+}
+
 export class StockfishEngine {
   private worker: Worker;
   private lineListeners = new Set<(line: string) => void>();
   private queue: Promise<unknown>;
   private currentSkill: number | null = null;
+  private currentMultiPv = 1;
   private dead = false;
 
   constructor(url: string = ENGINE_URL, onError?: () => void) {
@@ -77,6 +106,10 @@ export class StockfishEngine {
   search(fen: string, opts: SearchOptions = {}): Promise<SearchResult> {
     const run = async (): Promise<SearchResult> => {
       if (this.dead) return { bestMove: null, score: null, pv: [] };
+      if (this.currentMultiPv !== 1) {
+        this.send("setoption name MultiPV value 1");
+        this.currentMultiPv = 1;
+      }
       const skill = opts.skill ?? 20;
       if (skill !== this.currentSkill) {
         this.send(`setoption name Skill Level value ${skill}`);
@@ -100,6 +133,64 @@ export class StockfishEngine {
       const line = await done;
       const move = line.split(" ")[1];
       return { bestMove: move && move !== "(none)" ? move : null, score, pv };
+    };
+    const result = this.queue.then(run, run);
+    this.queue = result.catch(() => undefined);
+    return result;
+  }
+
+  /**
+   * Multi-line analysis. Scores are from the side to move's point of view.
+   * `onInfo` receives the lines as they deepen. When `signal` is aborted the search
+   * stops early (or is skipped if it has not started yet) and resolves with what it has.
+   */
+  analyse(fen: string, opts: AnalyseOptions = {}): Promise<AnalyseResult> {
+    const run = async (): Promise<AnalyseResult> => {
+      const empty: AnalyseResult = { lines: [], bestMove: null, depth: 0 };
+      if (this.dead || opts.signal?.aborted) return empty;
+      const multipv = Math.max(1, opts.multipv ?? 1);
+      if (this.currentSkill !== 20) {
+        this.send("setoption name Skill Level value 20");
+        this.currentSkill = 20;
+      }
+      if (multipv !== this.currentMultiPv) {
+        this.send(`setoption name MultiPV value ${multipv}`);
+        this.currentMultiPv = multipv;
+      }
+      this.send(`position fen ${fen}`);
+      await this.isReady();
+      if (opts.signal?.aborted) return empty;
+
+      const lines: EngineLine[] = [];
+      let depth = 0;
+      const onAbort = () => this.send("stop");
+      opts.signal?.addEventListener("abort", onAbort, { once: true });
+      const done = this.waitFor(
+        (l) => l.startsWith("bestmove"),
+        (l) => {
+          if (!l.startsWith("info") || !l.includes(" pv ") || l.includes("bound")) return;
+          const d = Number(/ depth (\d+)/.exec(l)?.[1] ?? 0);
+          const idx = Number(/ multipv (\d+)/.exec(l)?.[1] ?? 1) - 1;
+          const s = / score (cp|mate) (-?\d+)/.exec(l);
+          if (!s) return;
+          lines[idx] = {
+            score: { type: s[1] as "cp" | "mate", value: Number(s[2]) },
+            pv: l.slice(l.indexOf(" pv ") + 4).trim().split(" "),
+            depth: d,
+          };
+          if (idx === 0) depth = d;
+          // Report once a full set of lines exists at this depth.
+          if (opts.onInfo && idx === Math.min(multipv, lines.length) - 1) {
+            opts.onInfo({ lines: lines.filter(Boolean).map((x) => ({ ...x })), bestMove: lines[0]?.pv[0] ?? null, depth });
+          }
+        },
+      );
+      const limits = [opts.depth ? `depth ${opts.depth}` : "", opts.movetime ? `movetime ${opts.movetime}` : ""].join(" ").trim();
+      this.send(`go ${limits || "depth 16"}`);
+      const line = await done;
+      opts.signal?.removeEventListener("abort", onAbort);
+      const move = line.split(" ")[1];
+      return { lines: lines.filter(Boolean), bestMove: move && move !== "(none)" ? move : null, depth };
     };
     const result = this.queue.then(run, run);
     this.queue = result.catch(() => undefined);
