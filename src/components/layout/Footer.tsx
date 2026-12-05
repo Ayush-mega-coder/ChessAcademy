@@ -1,6 +1,4 @@
 import { Logo } from "./Logo";
-import { LinkButton } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Icon";
 
 export function Footer() {
   return (
@@ -19,9 +17,6 @@ export function Footer() {
             Paste a PGN or pull in your Chess.com or Lichess games. Stockfish labels every move — brilliant, best,
             book, mistake, blunder — and shows your accuracy.
           </p>
-          <LinkButton href="/board" size="md" className="mt-5">
-            <Icon name="chart" className="h-5 w-5" /> Analyse your game
-          </LinkButton>
         </div>
       </div>
       <div className="border-t border-white/5 py-6 text-center text-xs text-fog-500">
