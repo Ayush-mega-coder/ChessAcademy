@@ -19,6 +19,9 @@ Allow about 15 minutes.
    It creates the `profiles` and `games` tables, the security rules (everyone can read profiles; only you can change yours)
    and a trigger that creates a profile when someone signs up.
 
+3. Then run [`supabase/migrations/0002_backfill_profiles.sql`](../supabase/migrations/0002_backfill_profiles.sql) the same way.
+   It creates profiles for anyone who signed in before step 2, and lets the site create a missing profile itself.
+
 ## 3. Turn on Google sign-in
 
 1. Open <https://console.cloud.google.com>, create (or pick) a project.

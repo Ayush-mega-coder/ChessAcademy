@@ -18,6 +18,8 @@ export interface AccountState {
   profile: Omit<ProfileRow, "progress"> | null;
   /** "saving" while progress is being uploaded. */
   sync: "idle" | "saving" | "error";
+  /** Why the profile couldn't be loaded, if it couldn't. */
+  error?: string | null;
 }
 
 const INITIAL: AccountState = { status: accountsEnabled ? "loading" : "disabled", userId: null, email: null, profile: null, sync: "idle" };
@@ -76,6 +78,30 @@ class CloudProgressRepository implements ProgressRepository {
 
 let cloudRepo: CloudProgressRepository | null = null;
 
+function newProfileRow(session: Session) {
+  const meta = (session.user.user_metadata ?? {}) as Record<string, string | undefined>;
+  const base =
+    (meta.user_name || meta.name || session.user.email?.split("@")[0] || "player")
+      .toLowerCase()
+      .replace(/[^a-z0-9_]/g, "")
+      .slice(0, 14) || "player";
+  return {
+    id: session.user.id,
+    username: `${base.length < 3 ? "player" : base}${Math.floor(Math.random() * 10000)}`,
+    display_name: (meta.full_name || meta.name || base).slice(0, 40),
+    avatar_url: meta.avatar_url ?? null,
+  };
+}
+
+/** Try loading the profile again (e.g. after the database was fixed). */
+export async function retryProfile() {
+  const sb = supabase();
+  if (!sb) return;
+  const { data } = await sb.auth.getSession();
+  set({ profile: null, userId: null, error: null });
+  await onSession(data.session);
+}
+
 async function onSession(session: Session | null) {
   const sb = supabase();
   if (!sb) return;
@@ -91,16 +117,29 @@ async function onSession(session: Session | null) {
     return;
   }
   if (state.userId === session.user.id && state.profile) return;
-  const { data, error } = await sb.from("profiles").select("*").eq("id", session.user.id).maybeSingle<ProfileRow>();
+  let { data, error } = await sb.from("profiles").select("*").eq("id", session.user.id).maybeSingle<ProfileRow>();
+  if (!error && !data) {
+    // No profile yet (e.g. the account existed before the database was set up): create one.
+    const created = await sb.from("profiles").insert(newProfileRow(session)).select("*").single<ProfileRow>();
+    data = created.data;
+    error = created.error;
+  }
   if (error || !data) {
-    set({ status: "signed-in", userId: session.user.id, email: session.user.email ?? null, profile: null, sync: "error" });
+    set({
+      status: "signed-in",
+      userId: session.user.id,
+      email: session.user.email ?? null,
+      profile: null,
+      sync: "error",
+      error: error ? `${error.message}${error.code ? ` (${error.code})` : ""}` : "No profile found.",
+    });
     return;
   }
   const { progress, ...profile } = data;
   const merged = mergeProgress(progress, getProgress().progress);
   cloudRepo = new CloudProgressRepository(session.user.id, merged);
   setProgressRepository(cloudRepo);
-  set({ status: "signed-in", userId: session.user.id, email: session.user.email ?? null, profile });
+  set({ status: "signed-in", userId: session.user.id, email: session.user.email ?? null, profile, error: null });
   void cloudRepo.flush();
 }
 

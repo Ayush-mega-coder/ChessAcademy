@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { accountActions, useAccount } from "@/lib/account/account";
+import { accountActions, retryProfile, useAccount } from "@/lib/account/account";
 import { validateUsername } from "@/lib/account/supabase";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "./Avatar";
@@ -18,7 +18,17 @@ export function SettingsForm() {
         <Link href="/login?next=/settings" className="text-azure-300">Sign in</Link> to edit your profile.
       </p>
     );
-  if (!account.profile) return <p className="text-danger">Your profile couldn&apos;t be loaded. Refresh the page to try again.</p>;
+  if (!account.profile)
+    return (
+      <div className="space-y-3 rounded-2xl bg-danger/10 p-5 ring-1 ring-danger/30" data-testid="profile-error">
+        <p className="text-danger">Your profile couldn&apos;t be loaded.</p>
+        {account.error && <p className="font-mono text-xs text-fog-300">{account.error}</p>}
+        <div className="flex gap-2">
+          <Button size="sm" onClick={() => void retryProfile()}>Try again</Button>
+          <Button size="sm" variant="secondary" onClick={() => void accountActions.signOut()}>Sign out</Button>
+        </div>
+      </div>
+    );
   return <Form key={account.profile.id} />;
 }
 
