@@ -54,7 +54,12 @@ npx playwright install chromium
 - **Homepage** — hero, live playable board preview, popular openings, daily challenge, learning paths, progress & streak preview.
 - **Chessboard** (`src/components/board/ChessBoard.tsx`) — drag & drop, click-to-move, selected square, legal-move dots/capture rings,
   last-move and check highlights, promotion picker (incl. under-promotion), board flipping. Every move is validated by chess.js.
-- **Analysis board** (`/board`) — undo, restart, flip, FEN import/export, PGN import/export, game status (check, mate, stalemate, draws).
+- **Analysis board & game report** (`/board`) — import a PGN (paste, file, multi-game files) or pull recent games from
+  Chess.com / Lichess by username. Stockfish 19 (in-browser WASM) analyses every move and labels it brilliant, great, best,
+  excellent, good, book, forced, inaccuracy, mistake, miss or blunder, with accuracy per player and per game phase, an
+  evaluation bar and graph, best-move arrows, "show best line", retry-the-mistake practice, live multi-line engine,
+  variations, and keyboard navigation. Book moves come from the Lichess chess-openings list (CC0) —
+  rebuild with `node scripts/build-opening-book.mjs`. Logic lives in `src/lib/analysis/`.
 - **Puzzles** (`/puzzles`, `/puzzles/daily`) — FEN start positions, SAN *or* UCI solutions, automatic opponent replies,
   correct/incorrect detection (any checkmate accepted on the final move), two-level hints, animated solution, explanations,
   restart/next, difficulty, rating and themes, filters, session score, Elo-style puzzle rating (first attempt only).

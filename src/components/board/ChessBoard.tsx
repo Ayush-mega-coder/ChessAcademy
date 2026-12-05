@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Chess, type Square } from "chess.js";
 import { Chessboard, type Arrow, type PieceDropHandlerArgs, type SquareHandlerArgs, type PieceHandlerArgs } from "react-chessboard";
 import { checkedKingSquare, isPromotionMove, type MoveInput, type PromotionPiece } from "@/lib/chess/moves";
@@ -27,6 +27,8 @@ export interface ChessBoardProps {
   id?: string;
   showNotation?: boolean;
   className?: string;
+  /** Small marker drawn in the corner of one square (e.g. a move-quality icon). */
+  badge?: { square: string; node: ReactNode } | null;
 }
 
 const HIGHLIGHT_STYLES: Record<HighlightKind, CSSProperties> = {
@@ -70,6 +72,7 @@ export function ChessBoard({
   id = "board",
   showNotation = true,
   className,
+  badge,
 }: ChessBoardProps) {
   const game = useMemo(() => safeGame(fen), [fen]);
   // Selection is tied to the FEN it was made in, so it clears itself when the position changes.
@@ -153,6 +156,20 @@ export function ChessBoard({
     return styles;
   }, [game, lastMove, highlights, selected, legalTargets]);
 
+  const renderSquare = useCallback(
+    ({ square, children }: { square: string; children?: ReactNode }) => (
+      <div style={{ width: "100%", height: "100%", position: "relative", ...squareStyles[square] }}>
+        {children}
+        {badge?.square === square && (
+          <div className="pointer-events-none absolute right-[3%] top-[3%] z-10 h-[38%] w-[38%]" data-testid={`badge-${square}`}>
+            {badge.node}
+          </div>
+        )}
+      </div>
+    ),
+    [squareStyles, badge],
+  );
+
   return (
     <div
       className={`board-root relative aspect-square w-full select-none overflow-hidden rounded-xl shadow-[0_30px_80px_-20px_rgba(10,20,50,0.9)] ring-1 ring-azure-300/15 ${className ?? ""}`}
@@ -169,6 +186,7 @@ export function ChessBoard({
           canDragPiece: canDrag,
           allowDragging: interactive,
           squareStyles,
+          squareRenderer: badge ? renderSquare : undefined,
           arrows: arrows ?? [],
           showNotation,
           animationDurationInMs: 220,
