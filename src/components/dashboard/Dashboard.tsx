@@ -18,6 +18,9 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Badge, difficultyTone } from "@/components/ui/Badge";
 import { RatingChart } from "./RatingChart";
+import { TodayPanel } from "@/components/home/TodayPanel";
+import { ENDGAMES } from "@/data/endgames";
+import { themeScores } from "@/lib/progress/selectors";
 
 export function Dashboard() {
   const { progress, hydrated } = useProgress();
@@ -47,12 +50,24 @@ export function Dashboard() {
   const stats = [
     { label: "Puzzle rating", value: progress.puzzleRating, sub: `${ratingChange >= 0 ? "+" : ""}${ratingChange} since start`, icon: "crown", tone: "text-azure-300" },
     { label: "Current streak", value: `${streak} day${streak === 1 ? "" : "s"}`, sub: `Best: ${best}`, icon: "flame", tone: "text-gold" },
-    { label: "Puzzles solved", value: `${uniqueSolved}/${PUZZLES.length}`, sub: `${puzzleAccuracy(progress)}% clean-solve accuracy`, icon: "puzzle", tone: "text-success" },
+    { label: "Puzzles solved", value: uniqueSolved, sub: `${puzzleAccuracy(progress)}% clean-solve accuracy`, icon: "puzzle", tone: "text-success" },
     { label: "Lessons completed", value: `${lessonsDone}/${totalLessons}`, sub: `${OPENINGS.length} courses`, icon: "book", tone: "text-azure-200" },
+  ];
+
+  const scores = themeScores(progress);
+  const weakest = scores.filter((t) => t.rate < 70).slice(0, 4);
+  const strongest = [...scores].reverse().filter((t) => t.rate >= 70).slice(0, 4);
+  const endgamesDone = ENDGAMES.filter((e) => progress.endgames[e.id]?.completed).length;
+  const { gamesPlayed, gamesWon, gamesDrawn } = progress.stats;
+  const extra = [
+    { label: "Puzzle Rush best", value: Math.max(0, ...Object.values(progress.rush.best).map((v) => v ?? 0)), sub: `${progress.rush.runs.length} runs`, icon: "bolt", href: "/puzzles/rush" },
+    { label: "Endgame drills", value: `${endgamesDone}/${ENDGAMES.length}`, sub: "completed", icon: "crown", href: "/endgames" },
+    { label: "Games vs computer", value: gamesPlayed, sub: `${gamesWon}W · ${gamesDrawn}D · ${gamesPlayed - gamesWon - gamesDrawn}L`, icon: "knight", href: "/play" },
   ];
 
   return (
     <div className="space-y-6">
+      <TodayPanel />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className="glass rounded-2xl p-5 animate-fade-up" data-testid={`stat-${s.label.toLowerCase().replace(/\s/g, "-")}`}>
@@ -65,6 +80,72 @@ export function Dashboard() {
           </div>
         ))}
       </div>
+
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
+        {extra.map((s) => (
+          <Link key={s.label} href={s.href} className="glass rounded-2xl p-4 transition hover:ring-1 hover:ring-azure-400/40 sm:p-5">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] font-medium text-fog-400 sm:text-xs">{s.label}</p>
+              <Icon name={s.icon} className="hidden h-5 w-5 text-azure-300 sm:block" />
+            </div>
+            <p className="mt-2 font-display text-xl font-semibold tabular-nums text-fog-50 sm:text-2xl">{s.value}</p>
+            <p className="mt-0.5 text-[11px] text-fog-400 sm:text-xs">{s.sub}</p>
+          </Link>
+        ))}
+      </div>
+
+      <section className="glass rounded-2xl p-6" data-testid="strengths">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-xl font-semibold text-fog-50">Strengths &amp; weaknesses</h2>
+          <Link href="/puzzles/themes" className="text-sm text-azure-300 hover:text-azure-200">All themes</Link>
+        </div>
+        {scores.length === 0 ? (
+          <p className="mt-3 text-sm text-fog-400">
+            Solve at least 3 puzzles in a theme to see how you do with it. <Link href="/puzzles/themes" className="text-azure-300">Open the Tactics Academy →</Link>
+          </p>
+        ) : (
+          <div className="mt-4 grid gap-6 md:grid-cols-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-danger">Needs work</p>
+              {weakest.length === 0 ? (
+                <p className="mt-2 text-sm text-fog-400">Nothing below 70% — impressive.</p>
+              ) : (
+                <ul className="mt-2 space-y-3">
+                  {weakest.map((t) => (
+                    <li key={t.key}>
+                      <Link href={`/puzzles/themes/${t.key}`} className="group block">
+                        <div className="mb-1 flex justify-between text-sm">
+                          <span className="text-fog-100 group-hover:text-azure-200">{t.label} <span className="text-xs text-azure-300">· train →</span></span>
+                          <span className="tabular-nums text-fog-400">{t.rate}% of {t.attempts}</span>
+                        </div>
+                        <ProgressBar value={t.rate} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-success">Strong</p>
+              {strongest.length === 0 ? (
+                <p className="mt-2 text-sm text-fog-400">Keep training — your best themes will show up here.</p>
+              ) : (
+                <ul className="mt-2 space-y-3">
+                  {strongest.map((t) => (
+                    <li key={t.key}>
+                      <div className="mb-1 flex justify-between text-sm">
+                        <span className="text-fog-100">{t.label}</span>
+                        <span className="tabular-nums text-fog-400">{t.rate}% of {t.attempts}</span>
+                      </div>
+                      <ProgressBar value={t.rate} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <section className="glass rounded-2xl p-6">

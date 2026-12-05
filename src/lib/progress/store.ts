@@ -1,4 +1,16 @@
-import { applyLessonResult, applyPuzzleResult, type LessonResultInput, type PuzzleResultInput, type ReducerResult } from "./reducers";
+import {
+  applyEndgameResult,
+  applyGameResult,
+  applyLessonResult,
+  applyPuzzleResult,
+  applyRushResult,
+  type EndgameResultInput,
+  type GameResultInput,
+  type LessonResultInput,
+  type PuzzleResultInput,
+  type ReducerResult,
+  type RushResultInput,
+} from "./reducers";
 import { LocalStorageProgressRepository, MemoryProgressRepository, STORAGE_KEY, type ProgressRepository } from "./repository";
 import { createDefaultProgress, type ProgressData } from "./types";
 
@@ -75,6 +87,15 @@ export const progressActions = {
   },
   recordLesson(input: LessonResultInput): ReducerResult {
     return commit(applyLessonResult(getSnapshot().progress, input));
+  },
+  recordRush(input: RushResultInput): ReducerResult {
+    return commit(applyRushResult(getSnapshot().progress, input));
+  },
+  recordEndgame(input: EndgameResultInput): ReducerResult {
+    return commit(applyEndgameResult(getSnapshot().progress, input));
+  },
+  recordGame(input: GameResultInput): ReducerResult {
+    return commit(applyGameResult(getSnapshot().progress, input));
   },
   reset() {
     repo().clear();

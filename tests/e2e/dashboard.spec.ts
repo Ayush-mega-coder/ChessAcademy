@@ -7,7 +7,7 @@ test("progress flows into dashboard, learning paths and can be reset", async ({ 
   await expect(page.getByTestId("puzzle-result")).toContainText("+");
 
   await page.goto("/dashboard");
-  await expect(page.getByTestId("stat-puzzles-solved")).toContainText("1/19");
+  await expect(page.getByTestId("stat-puzzles-solved")).toContainText("Puzzles solved1");
   await expect(page.getByTestId("stat-current-streak")).toContainText("1 day");
   await expect(page.getByTestId("stat-puzzle-rating")).not.toContainText("1200");
   await expect(page.locator('[data-unlocked="true"]')).toHaveCount(1);
@@ -18,6 +18,6 @@ test("progress flows into dashboard, learning paths and can be reset", async ({ 
   await page.goto("/dashboard");
   await page.getByTestId("reset").click();
   await page.getByTestId("confirm-reset").click();
-  await expect(page.getByTestId("stat-puzzles-solved")).toContainText("0/19");
+  await expect(page.getByTestId("stat-puzzles-solved")).toContainText("Puzzles solved0");
   await expect(page.getByTestId("stat-puzzle-rating")).toContainText("1200");
 });

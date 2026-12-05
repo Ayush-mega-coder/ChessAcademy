@@ -1,9 +1,15 @@
 import { updateRating } from "@/lib/puzzles/rating";
 import { unlockAchievements, type Achievement } from "./achievements";
 import { currentStreak } from "./selectors";
-import type { LessonRecord, ProgressData } from "./types";
+import { type GameResult, type LessonRecord, type ProgressData, type RushMode } from "./types";
 
 const HISTORY_LIMIT = 60;
+const RUN_LIMIT = 30;
+const GAME_LIMIT = 30;
+const DAILY_POINTS_DAYS = 60;
+
+/** Training points per activity, towards the daily goal. */
+export const POINTS = { puzzle: 1, lesson: 1, rush: 2, endgame: 2, game: 2 } as const;
 
 export interface PuzzleResultInput {
   puzzleId: string;
@@ -13,6 +19,28 @@ export interface PuzzleResultInput {
   clean: boolean;
   hintUsed: boolean;
   isDaily: boolean;
+  date: string;
+  /** Theme keys (see lib/puzzles/themes) used for strengths/weaknesses. */
+  themes?: string[];
+}
+
+export interface RushResultInput {
+  mode: RushMode;
+  score: number;
+  date: string;
+}
+
+export interface EndgameResultInput {
+  id: string;
+  success: boolean;
+  date: string;
+}
+
+export interface GameResultInput {
+  result: GameResult;
+  level: string;
+  color: "w" | "b";
+  moves: number;
   date: string;
 }
 
@@ -28,6 +56,21 @@ export interface ReducerResult {
   data: ProgressData;
   unlocked: Achievement[];
   ratingDelta: number;
+}
+
+/** Adds daily-goal points (keeps the last DAILY_POINTS_DAYS days). */
+function addPoints(data: ProgressData, date: string, points: number): ProgressData {
+  const entries = Object.entries({ ...data.dailyPoints, [date]: (data.dailyPoints[date] ?? 0) + points })
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .slice(-DAILY_POINTS_DAYS);
+  return { ...data, dailyPoints: Object.fromEntries(entries) };
+}
+
+function finishActivity(data: ProgressData, date: string, points: number, active: boolean): ReducerResult {
+  let next = addPoints(data, date, points);
+  if (active) next = markActive(next, date);
+  const { data: withAchievements, unlocked } = unlockAchievements(next, date);
+  return { data: withAchievements, unlocked, ratingDelta: 0 };
 }
 
 function markActive(data: ProgressData, date: string): ProgressData {
@@ -76,9 +119,16 @@ export function applyPuzzleResult(prev: ProgressData, input: PuzzleResultInput):
       hintsUsed: prev.stats.hintsUsed + (input.hintUsed ? 1 : 0),
     },
   };
-  if (input.solved) data = markActive(data, input.date);
-  const { data: withAchievements, unlocked } = unlockAchievements(data, input.date);
-  return { data: withAchievements, unlocked, ratingDelta: rating - prev.puzzleRating };
+  if (input.themes?.length) {
+    const themeStats = { ...data.themeStats };
+    for (const key of new Set(input.themes)) {
+      const t = themeStats[key] ?? { attempts: 0, solved: 0 };
+      themeStats[key] = { attempts: t.attempts + 1, solved: t.solved + (input.clean && input.solved ? 1 : 0) };
+    }
+    data = { ...data, themeStats };
+  }
+  const result = finishActivity(data, input.date, POINTS.puzzle, input.solved);
+  return { ...result, ratingDelta: rating - prev.puzzleRating };
 }
 
 export function applyLessonResult(prev: ProgressData, input: LessonResultInput): ReducerResult {
@@ -100,11 +150,51 @@ export function applyLessonResult(prev: ProgressData, input: LessonResultInput):
         : existing.bestMistakes,
     lastPlayed: input.date,
   };
-  let data: ProgressData = {
+  const data: ProgressData = {
     ...prev,
     openings: { ...prev.openings, [input.slug]: { ...course, [input.lessonId]: record } },
   };
-  data = markActive(data, input.date);
-  const { data: withAchievements, unlocked } = unlockAchievements(data, input.date);
-  return { data: withAchievements, unlocked, ratingDelta: 0 };
+  return finishActivity(data, input.date, POINTS.lesson, true);
+}
+
+export function applyRushResult(prev: ProgressData, input: RushResultInput): ReducerResult {
+  const best = prev.rush.best[input.mode] ?? 0;
+  const data: ProgressData = {
+    ...prev,
+    rush: {
+      best: { ...prev.rush.best, [input.mode]: Math.max(best, input.score) },
+      runs: [...prev.rush.runs, { date: input.date, mode: input.mode, score: input.score }].slice(-RUN_LIMIT),
+    },
+  };
+  return finishActivity(data, input.date, POINTS.rush, input.score > 0);
+}
+
+export function applyEndgameResult(prev: ProgressData, input: EndgameResultInput): ReducerResult {
+  const existing = prev.endgames[input.id];
+  const data: ProgressData = {
+    ...prev,
+    endgames: {
+      ...prev.endgames,
+      [input.id]: {
+        completed: (existing?.completed ?? false) || input.success,
+        attempts: (existing?.attempts ?? 0) + 1,
+        lastPlayed: input.date,
+      },
+    },
+  };
+  return finishActivity(data, input.date, POINTS.endgame, input.success);
+}
+
+export function applyGameResult(prev: ProgressData, input: GameResultInput): ReducerResult {
+  const data: ProgressData = {
+    ...prev,
+    games: [...prev.games, { date: input.date, result: input.result, level: input.level, color: input.color, moves: input.moves }].slice(-GAME_LIMIT),
+    stats: {
+      ...prev.stats,
+      gamesPlayed: prev.stats.gamesPlayed + 1,
+      gamesWon: prev.stats.gamesWon + (input.result === "win" ? 1 : 0),
+      gamesDrawn: prev.stats.gamesDrawn + (input.result === "draw" ? 1 : 0),
+    },
+  };
+  return finishActivity(data, input.date, POINTS.game, input.moves >= 5);
 }

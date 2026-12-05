@@ -1,12 +1,12 @@
 import { OPENINGS } from "@/data/openings";
-import { currentStreak } from "./selectors";
+import { currentStreak, goalDays } from "./selectors";
 import type { ProgressData } from "./types";
 
 export interface Achievement {
   id: string;
   title: string;
   description: string;
-  icon: "spark" | "target" | "crown" | "flame" | "book" | "trophy" | "star" | "compass";
+  icon: "spark" | "target" | "crown" | "flame" | "book" | "trophy" | "star" | "compass" | "bolt" | "knight" | "puzzle" | "flag";
   check: (data: ProgressData, today: string) => boolean;
 }
 
@@ -86,6 +86,55 @@ export const ACHIEVEMENTS: Achievement[] = [
       const rec = d.openings["caro-kann"] ?? {};
       return caroKannIds.length > 0 && caroKannIds.every((id) => rec[id]?.studied || rec[id]?.practiced);
     },
+  },
+  {
+    id: "goal-getter",
+    title: "Goal Getter",
+    description: "Hit your daily training goal.",
+    icon: "flag",
+    check: (d) => goalDays(d) >= 1,
+  },
+  {
+    id: "rush-10",
+    title: "Speed Demon",
+    description: "Score 10 in any Puzzle Rush.",
+    icon: "bolt",
+    check: (d) => Object.values(d.rush.best).some((s) => (s ?? 0) >= 10),
+  },
+  {
+    id: "rush-25",
+    title: "Lightning Brain",
+    description: "Score 25 in any Puzzle Rush.",
+    icon: "bolt",
+    check: (d) => Object.values(d.rush.best).some((s) => (s ?? 0) >= 25),
+  },
+  {
+    id: "well-rounded",
+    title: "Well-Rounded",
+    description: "Solve puzzles from 8 different tactical themes.",
+    icon: "puzzle",
+    check: (d) => Object.values(d.themeStats).filter((t) => t.solved > 0).length >= 8,
+  },
+  {
+    id: "first-game",
+    title: "Game On",
+    description: "Finish a game against the computer.",
+    icon: "knight",
+    check: (d) => d.stats.gamesPlayed >= 1,
+  },
+  {
+    id: "first-win",
+    title: "Machine Slayer",
+    description: "Beat the computer.",
+    icon: "trophy",
+    check: (d) => d.stats.gamesWon >= 1,
+  },
+  {
+    id: "endgame-3",
+    title: "Endgame Student",
+    description: "Complete 3 endgame drills.",
+    icon: "crown",
+    check: (d) => Object.values(d.endgames).filter((e) => e.completed).length >= 3,
   },
 ];
 

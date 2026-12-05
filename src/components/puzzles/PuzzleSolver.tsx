@@ -12,6 +12,7 @@ import { describeStatus, getStatus, type MoveInput } from "@/lib/chess/moves";
 import { expectedMove, judgeMove, positionAt, solutionSan, solverColor } from "@/lib/puzzles/engine";
 import { progressActions, useProgress } from "@/lib/progress/useProgress";
 import { useToday } from "@/lib/progress/useToday";
+import { themeKey } from "@/lib/puzzles/themes";
 import type { Achievement } from "@/lib/progress/achievements";
 
 type Phase = "solving" | "opponent" | "wrong" | "solved" | "revealed";
@@ -47,8 +48,8 @@ export interface PuzzleSolverProps {
 export function PuzzleSolver({ puzzle, isDaily = false, onNext, nextLabel = "Next puzzle", sessionScore, onFinished }: PuzzleSolverProps) {
   const color = solverColor(puzzle);
   const initial = useMemo<ViewState>(
-    () => ({ ply: 0, fen: puzzle.fen, lastMove: null, phase: "solving", wrongSquares: null }),
-    [puzzle.fen],
+    () => ({ ply: 0, fen: puzzle.fen, lastMove: puzzle.lastMove ?? null, phase: "solving", wrongSquares: null }),
+    [puzzle.fen, puzzle.lastMove],
   );
   const [view, setView] = useState<ViewState>(initial);
   const [orientation, setOrientation] = useState<"white" | "black">(color === "w" ? "white" : "black");
@@ -81,6 +82,7 @@ export function PuzzleSolver({ puzzle, isDaily = false, onNext, nextLabel = "Nex
       hintUsed: usedHint,
       isDaily,
       date: today ?? new Date().toISOString().slice(0, 10),
+      themes: puzzle.themeKeys ?? puzzle.themes.map(themeKey).filter((k): k is string => k !== null),
     });
     setOutcome({
       ratingDelta: result.ratingDelta,
@@ -93,7 +95,7 @@ export function PuzzleSolver({ puzzle, isDaily = false, onNext, nextLabel = "Nex
   const applyPly = (ply: number) => {
     const game = positionAt(puzzle, ply);
     const last = game.history({ verbose: true }).at(-1);
-    return { fen: game.fen(), lastMove: last ? { from: last.from, to: last.to } : null };
+    return { fen: game.fen(), lastMove: last ? { from: last.from, to: last.to } : (puzzle.lastMove ?? null) };
   };
 
   const handleMove = (input: MoveInput): boolean => {
@@ -221,7 +223,7 @@ export function PuzzleSolver({ puzzle, isDaily = false, onNext, nextLabel = "Nex
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-azure-400">
-                {isDaily ? "Daily puzzle" : `Puzzle ${puzzle.id.replace("p", "#")}`}
+                {isDaily ? "Daily puzzle" : puzzle.id.startsWith("li-") ? `Rated ${puzzle.rating}` : `Puzzle ${puzzle.id.replace("p", "#")}`}
               </p>
               <h2 className="mt-1 font-display text-2xl font-semibold text-fog-50">{puzzle.title}</h2>
             </div>
@@ -308,6 +310,11 @@ export function PuzzleSolver({ puzzle, isDaily = false, onNext, nextLabel = "Nex
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-fog-400">Solution</p>
               <MoveList sans={sans} startsWithBlack={startParts[1] === "b"} firstMoveNumber={Number(startParts[5] ?? 1)} activeIndex={view.ply - 1} className="mt-2" />
               <p className="mt-4 text-sm leading-relaxed text-fog-200">{puzzle.explanation}</p>
+              {puzzle.sourceUrl && (
+                <a href={puzzle.sourceUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-azure-300 hover:text-azure-200">
+                  View on Lichess ↗
+                </a>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="secondary" onClick={restart} data-testid="restart">

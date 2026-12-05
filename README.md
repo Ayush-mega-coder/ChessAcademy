@@ -105,3 +105,31 @@ To add accounts: implement `ProgressRepository` against your API (e.g. NextAuth 
 ## Deployment
 
 Any Node host works (`npm run build && npm start`). On Vercel, import the repository — no environment variables are required.
+
+## Training modes
+
+| Page | What it does |
+| --- | --- |
+| `/puzzles/themes` | Tactics Academy: 38 themes (forks, pins, mating patterns, endgames…), puzzles adapt to your rating |
+| `/puzzles/rush` | Puzzle Rush: 3-minute, 5-minute and survival modes with personal bests |
+| `/endgames` | Endgame trainer: basic mates, king and pawn, Lucena, Philidor — played against Stockfish |
+| `/play` | Play the computer at five levels, from any position (`/play?fen=…&level=easy`) |
+| `/dashboard` | Daily goal, streak, strengths and weaknesses by theme, rush/endgame/game stats |
+
+### Puzzle library
+
+Library puzzles come from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0) and live in
+`public/puzzle-data/` as small JSON files, loaded only when a theme or Rush is opened. To rebuild them from a
+Lichess CSV (the full file or any subset with the same columns):
+
+```bash
+npm run puzzles:build -- path/to/lichess_db_puzzle.csv
+```
+
+`PER_THEME` and `RUSH_PER_BAND` environment variables control how many puzzles are kept.
+
+### Engine
+
+`public/engine/` holds the single-threaded "lite" WebAssembly build of Stockfish 19 (from the `stockfish` npm
+package, GPLv3 — see `public/engine/README.md`). It runs in a Web Worker in the browser; no server or special
+headers are needed.

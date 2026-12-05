@@ -1,5 +1,6 @@
 import { addDays, diffDays } from "./dates";
-import type { ProgressData } from "./types";
+import { DAILY_GOAL, type ProgressData } from "./types";
+import { THEME_BY_KEY } from "@/lib/puzzles/themes";
 
 /**
  * Consecutive active days ending today. If today has no activity yet the
@@ -51,4 +52,34 @@ export function lastWeek(data: Pick<ProgressData, "activityDays">, today: string
     const key = addDays(today, i - 6);
     return { key, active: days.has(key) };
   });
+}
+
+export function dailyPoints(data: Pick<ProgressData, "dailyPoints">, date: string): number {
+  return data.dailyPoints[date] ?? 0;
+}
+
+export function goalReached(data: Pick<ProgressData, "dailyPoints">, date: string): boolean {
+  return dailyPoints(data, date) >= DAILY_GOAL;
+}
+
+/** Days on which the daily goal was reached. */
+export function goalDays(data: Pick<ProgressData, "dailyPoints">): number {
+  return Object.values(data.dailyPoints).filter((p) => p >= DAILY_GOAL).length;
+}
+
+export interface ThemeScore {
+  key: string;
+  label: string;
+  attempts: number;
+  solved: number;
+  /** Clean-solve rate 0–100. */
+  rate: number;
+}
+
+/** Themes with at least `minAttempts`, sorted weakest first. */
+export function themeScores(data: Pick<ProgressData, "themeStats">, minAttempts = 3): ThemeScore[] {
+  return Object.entries(data.themeStats)
+    .filter(([key, s]) => THEME_BY_KEY[key] && s.attempts >= minAttempts)
+    .map(([key, s]) => ({ key, label: THEME_BY_KEY[key].label, attempts: s.attempts, solved: s.solved, rate: Math.round((s.solved / s.attempts) * 100) }))
+    .sort((a, b) => a.rate - b.rate || b.attempts - a.attempts);
 }

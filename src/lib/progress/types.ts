@@ -17,6 +17,39 @@ export interface LessonRecord {
   lastPlayed: string;
 }
 
+export type RushMode = "3min" | "5min" | "survival";
+
+export interface RushRun {
+  date: string;
+  mode: RushMode;
+  score: number;
+}
+
+export interface EndgameRecord {
+  completed: boolean;
+  attempts: number;
+  lastPlayed: string;
+}
+
+export type GameResult = "win" | "draw" | "loss";
+
+export interface GameRecord {
+  date: string;
+  result: GameResult;
+  level: string;
+  color: "w" | "b";
+  moves: number;
+}
+
+export interface ThemeStat {
+  attempts: number;
+  /** Clean solves (no hint, no mistake). */
+  solved: number;
+}
+
+/** Points needed each day to hit the daily goal. */
+export const DAILY_GOAL = 5;
+
 export interface ProgressData {
   version: number;
   puzzleRating: number;
@@ -30,12 +63,24 @@ export interface ProgressData {
   activityDays: string[];
   /** achievement id → date unlocked */
   achievements: Record<string, string>;
+  /** theme key → attempts and clean solves (all puzzles, all attempts) */
+  themeStats: Record<string, ThemeStat>;
+  rush: { best: Partial<Record<RushMode, number>>; runs: RushRun[] };
+  /** endgame drill id → record */
+  endgames: Record<string, EndgameRecord>;
+  /** Recent games against the computer, newest last. */
+  games: GameRecord[];
+  /** date key → training points earned that day (daily goal). */
+  dailyPoints: Record<string, number>;
   stats: {
     puzzlesAttempted: number;
     puzzlesSolved: number;
     cleanSolves: number;
     hintsUsed: number;
     bestStreak: number;
+    gamesPlayed: number;
+    gamesWon: number;
+    gamesDrawn: number;
   };
 }
 
@@ -49,7 +94,12 @@ export function createDefaultProgress(): ProgressData {
     openings: {},
     activityDays: [],
     achievements: {},
-    stats: { puzzlesAttempted: 0, puzzlesSolved: 0, cleanSolves: 0, hintsUsed: 0, bestStreak: 0 },
+    themeStats: {},
+    rush: { best: {}, runs: [] },
+    endgames: {},
+    games: [],
+    dailyPoints: {},
+    stats: { puzzlesAttempted: 0, puzzlesSolved: 0, cleanSolves: 0, hintsUsed: 0, bestStreak: 0, gamesPlayed: 0, gamesWon: 0, gamesDrawn: 0 },
   };
 }
 
@@ -67,6 +117,18 @@ export function normalizeProgress(raw: unknown): ProgressData {
     openings: r.openings && typeof r.openings === "object" ? r.openings : {},
     activityDays: Array.isArray(r.activityDays) ? r.activityDays.filter((d) => typeof d === "string") : [],
     achievements: r.achievements && typeof r.achievements === "object" ? r.achievements : {},
+    themeStats: isRecord(r.themeStats) ? r.themeStats : {},
+    rush: {
+      best: r.rush && isRecord(r.rush.best) ? r.rush.best : {},
+      runs: r.rush && Array.isArray(r.rush.runs) ? r.rush.runs : [],
+    },
+    endgames: isRecord(r.endgames) ? r.endgames : {},
+    games: Array.isArray(r.games) ? r.games : [],
+    dailyPoints: isRecord(r.dailyPoints) ? r.dailyPoints : {},
     stats: { ...base.stats, ...(r.stats ?? {}) },
   };
+}
+
+function isRecord<T>(v: T | undefined | null): v is T {
+  return !!v && typeof v === "object" && !Array.isArray(v);
 }

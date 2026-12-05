@@ -10,19 +10,34 @@ import { Icon } from "@/components/ui/Icon";
 import { OPENINGS } from "@/data/openings";
 import { PUZZLES } from "@/data/puzzles";
 import { LEARNING_PATHS } from "@/data/paths";
+import { LIBRARY_SIZE } from "@/data/library";
+import { ENDGAMES } from "@/data/endgames";
+import { TodayPanel } from "@/components/home/TodayPanel";
+
+const MODES = [
+  { href: "/puzzles/themes", icon: "target", title: "Tactics Academy", text: "Forks, pins, skewers, sacrifices and mating patterns — puzzles matched to your rating.", tag: "Build your eye" },
+  { href: "/puzzles/rush", icon: "bolt", title: "Puzzle Rush", text: "As many puzzles as you can in 3 minutes. Three mistakes and you're out.", tag: "Most addictive" },
+  { href: "/endgames", icon: "crown", title: "Endgame Trainer", text: "Basic mates, king and pawn, Lucena and Philidor — played out against Stockfish.", tag: `${ENDGAMES.length} drills` },
+  { href: "/play", icon: "knight", title: "Play the Computer", text: "Full games from beginner to master level, with hints and takebacks.", tag: "5 levels" },
+];
 
 export default function HomePage() {
   const totalLessons = OPENINGS.reduce((n, o) => n + o.lessons.length, 0);
 
   return (
     <>
+      {/* Returning players see their day first */}
+      <section className="mx-auto max-w-7xl px-4 pt-6 empty:hidden sm:px-6 lg:px-8">
+        <TodayPanel hideForNewVisitors />
+      </section>
+
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="bg-grid absolute inset-0" aria-hidden="true" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 pb-20 pt-12 sm:px-6 sm:pt-20 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:px-8">
           <div className="animate-fade-up">
             <p className="inline-flex items-center gap-2 rounded-full bg-azure-500/10 px-3 py-1 text-xs font-medium text-azure-200 ring-1 ring-azure-400/25">
-              <span className="h-1.5 w-1.5 rounded-full bg-azure-400" /> Puzzles · Openings · Learning paths
+              <span className="h-1.5 w-1.5 rounded-full bg-azure-400" /> Puzzles · Openings · Endgames · Play
             </p>
             <h1 className="mt-6 font-display text-5xl font-semibold leading-[1.05] tracking-tight text-fog-50 sm:text-6xl xl:text-7xl">
               Improve Your Chess, <span className="text-gradient">One Move at a Time</span>
@@ -41,9 +56,9 @@ export default function HomePage() {
             </div>
             <dl className="mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-white/5 pt-8">
               {[
-                { k: "Puzzles", v: PUZZLES.length },
-                { k: "Opening courses", v: OPENINGS.length },
-                { k: "Lessons", v: totalLessons },
+                { k: "Puzzles", v: `${(Math.floor((LIBRARY_SIZE + PUZZLES.length) / 100) * 100).toLocaleString("en")}+` },
+                { k: "Opening lessons", v: totalLessons },
+                { k: "Endgame drills", v: ENDGAMES.length },
               ].map((s) => (
                 <div key={s.k}>
                   <dt className="text-xs text-fog-400">{s.k}</dt>
@@ -55,6 +70,34 @@ export default function HomePage() {
           <div className="mx-auto w-full max-w-[560px] animate-fade-up [animation-delay:150ms]">
             <HeroBoard />
           </div>
+        </div>
+      </section>
+
+      {/* Training modes */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <SectionHeading
+          eyebrow="Train your way"
+          title="Four ways to get better today"
+          description="Short sessions, instant feedback and a daily goal that keeps you coming back."
+        />
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {MODES.map((m) => (
+            <Link
+              key={m.href}
+              href={m.href}
+              className="glass group flex flex-col rounded-2xl p-6 transition duration-300 hover:-translate-y-1 hover:ring-1 hover:ring-azure-400/40"
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-azure-500/15 text-azure-300 ring-1 ring-azure-400/25">
+                <Icon name={m.icon} className="h-6 w-6" />
+              </span>
+              <span className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-gold">{m.tag}</span>
+              <h3 className="mt-1 font-display text-xl font-semibold text-fog-50">{m.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-fog-300">{m.text}</p>
+              <span className="mt-auto inline-flex items-center gap-1 pt-5 text-sm font-medium text-azure-300 group-hover:text-azure-200">
+                Start <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-1" />
+              </span>
+            </Link>
+          ))}
         </div>
       </section>
 
