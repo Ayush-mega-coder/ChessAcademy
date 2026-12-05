@@ -6,6 +6,7 @@ import { ChessBoard, type HighlightKind } from "@/components/board/ChessBoard";
 import { Badge, difficultyTone } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 import type { MoveInput } from "@/lib/chess/moves";
+import { playSound } from "@/lib/sound/sounds";
 import { judgeMove, positionAt, solverColor } from "@/lib/puzzles/engine";
 import { dailyPuzzle } from "@/lib/puzzles/daily";
 import { themeKey } from "@/lib/puzzles/themes";
@@ -57,6 +58,7 @@ function Solver({ today }: { today: string }) {
     const v = judgeMove(puzzle, ply, input);
     if (v.kind === "incorrect") {
       setMistakes((m) => m + 1);
+      playSound("puzzle-wrong");
       if (v.move) {
         setWrong([v.move.from, v.move.to]);
         timers.current.push(setTimeout(() => setWrong(null), 700));
@@ -68,6 +70,7 @@ function Solver({ today }: { today: string }) {
     if (v.complete) {
       setPhase("solved");
       record(true);
+      timers.current.push(setTimeout(() => playSound("puzzle-correct"), 250));
       return true;
     }
     setPhase("reply");

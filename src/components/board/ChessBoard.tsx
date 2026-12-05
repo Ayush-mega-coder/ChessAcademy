@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Chess, type Square } from "chess.js";
 import { Chessboard, type Arrow, type PieceDropHandlerArgs, type SquareHandlerArgs, type PieceHandlerArgs } from "react-chessboard";
 import { checkedKingSquare, isPromotionMove, type MoveInput, type PromotionPiece } from "@/lib/chess/moves";
 import { PromotionPicker } from "./PromotionPicker";
+import { playSound } from "@/lib/sound/sounds";
+import { findTransition, soundForMove, soundForTransition } from "@/lib/sound/moveSound";
 
 export type HighlightKind = "hint" | "wrong" | "good" | "focus";
 
@@ -29,6 +31,8 @@ export interface ChessBoardProps {
   className?: string;
   /** Small marker drawn in the corner of one square (e.g. a move-quality icon). */
   badge?: { square: string; node: ReactNode } | null;
+  /** Play move sounds when the position changes. Defaults to true. */
+  sound?: boolean;
 }
 
 const HIGHLIGHT_STYLES: Record<HighlightKind, CSSProperties> = {
@@ -73,6 +77,7 @@ export function ChessBoard({
   showNotation = true,
   className,
   badge,
+  sound = true,
 }: ChessBoardProps) {
   const game = useMemo(() => safeGame(fen), [fen]);
   // Selection is tied to the FEN it was made in, so it clears itself when the position changes.
@@ -90,15 +95,35 @@ export function ChessBoard({
     return game.moves({ square: selected, verbose: true });
   }, [game, selected]);
 
+  // Sounds: whenever the shown position changes by exactly one move (played, received or
+  // stepped through), play the matching sound. Jumps such as loading a new puzzle stay silent.
+  const prevFen = useRef(fen);
+  const userMove = useRef<{ fen: string; from: string; to: string } | null>(null);
+  useEffect(() => {
+    const before = prevFen.current;
+    prevFen.current = fen;
+    if (!sound || before === fen) return;
+    const t = findTransition(before, fen);
+    if (!t) return;
+    const mine = userMove.current;
+    const byUser = !t.backwards && !!mine && mine.fen === before && mine.from === t.move.from && mine.to === t.move.to;
+    userMove.current = null;
+    playSound(t.backwards ? soundForTransition(before, fen)! : soundForMove(t.move, byUser));
+  }, [fen, sound]);
+
   const commit = (from: Square, to: Square, promotion?: PromotionPiece): boolean => {
     setSelection(null);
     if (!onMove) return false;
+    userMove.current = { fen, from, to };
     return onMove({ from, to, promotion });
   };
 
   const attempt = (from: Square, to: Square): boolean => {
     const legal = game.moves({ square: from, verbose: true }).some((m) => m.to === to);
-    if (!legal) return false;
+    if (!legal) {
+      if (sound) playSound("illegal");
+      return false;
+    }
     if (isPromotionMove(game, from, to)) {
       setSelection(null);
       setPending({ fen, from, to });

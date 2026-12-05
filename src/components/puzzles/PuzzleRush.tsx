@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { judgeMove, positionAt, solverColor } from "@/lib/puzzles/engine";
 import { loadRushPool, toPuzzle, type LibraryPuzzle } from "@/lib/puzzles/library";
 import type { MoveInput } from "@/lib/chess/moves";
+import { playSound } from "@/lib/sound/sounds";
 import { progressActions, useProgress } from "@/lib/progress/useProgress";
 import { useToday } from "@/lib/progress/useToday";
 import type { RushMode } from "@/lib/progress/types";
@@ -166,6 +167,7 @@ export function PuzzleRush() {
     const verdict = judgeMove(current, ply, input);
     if (verdict.kind === "incorrect") {
       setBusy(true);
+      playSound("puzzle-wrong");
       if (verdict.move) {
         setFen(verdict.move.after);
         setFlash({ kind: "wrong", squares: [verdict.move.from, verdict.move.to] });
@@ -179,6 +181,7 @@ export function PuzzleRush() {
     if (verdict.complete) {
       setBusy(true);
       setFlash({ kind: "good", squares: [verdict.move.to] });
+      later(() => playSound("puzzle-correct"), 200);
       later(() => setFlash(null), 300);
       record(true);
       return true;

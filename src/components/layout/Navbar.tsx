@@ -8,6 +8,7 @@ import { useProgress } from "@/lib/progress/useProgress";
 import { currentStreak } from "@/lib/progress/selectors";
 import { useToday } from "@/lib/progress/useToday";
 import { AccountButton } from "@/components/account/AccountButton";
+import { SoundToggle } from "./SoundToggle";
 import { useAccount } from "@/lib/account/account";
 
 const LINKS = [
@@ -103,6 +104,7 @@ export function Navbar() {
               Rating <span className="tabular-nums font-semibold text-fog-50">{rating ?? "—"}</span>
             </span>
           </Link>
+          <SoundToggle />
           <AccountButton />
           <button
             type="button"
