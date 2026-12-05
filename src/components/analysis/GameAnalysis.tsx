@@ -354,9 +354,57 @@ export function GameAnalysis() {
   const pct = progress ? Math.round((progress.done / progress.total) * 100) : 0;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
+      {/* Load a game + report button: first thing on the page (phones) / top of the side panel (desktop) */}
+      <div className="flex flex-col gap-5 lg:col-start-2 lg:row-start-1">
+        {/* Report call-to-action / progress */}
+        {g.main.length > 0 && !rv && (
+          <div className="glass space-y-3 rounded-2xl p-5" data-testid="review-cta">
+            {reviewing ? (
+              <>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-fog-200">Analysing move {Math.max(0, progress.done - 1)} of {progress.total - 1}…</span>
+                  <span className="font-mono text-fog-400">{pct}%</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-ink-900">
+                  <div className="h-full rounded-full bg-gradient-to-r from-azure-600 to-azure-400 transition-[width] duration-300" style={{ width: `${pct}%` }} />
+                </div>
+                <Button variant="ghost" size="sm" onClick={cancelReview}>Cancel</Button>
+              </>
+            ) : (
+              <>
+                <p className="font-display text-lg font-semibold text-fog-50">Get a game report</p>
+                <p className="text-sm text-fog-300">
+                  Stockfish checks every move and labels it — brilliant, great, best, book, inaccuracy, mistake, miss or blunder — with accuracy for both players.
+                </p>
+                <div className="flex gap-1 rounded-lg bg-ink-900/60 p-1 text-xs" role="radiogroup" aria-label="Analysis depth">
+                  {DEPTHS.map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={depthId === d.id}
+                      onClick={() => setDepthId(d.id)}
+                      className={`flex-1 rounded-md px-2 py-1.5 font-semibold ${depthId === d.id ? "bg-ink-600 text-fog-50" : "text-fog-400"}`}
+                    >
+                      {d.label} <span className="font-normal text-fog-500">d{d.depth}</span>
+                    </button>
+                  ))}
+                </div>
+                <Button className="w-full" onClick={startReview} disabled={reviewEngine.status !== "ready"} data-testid="start-review">
+                  {reviewEngine.status === "loading" ? "Loading engine…" : reviewEngine.status === "error" ? "Engine unavailable" : "Analyse game"}
+                </Button>
+                {reviewError && <p className="text-xs text-danger">{reviewError}</p>}
+              </>
+            )}
+          </div>
+        )}
+
+        <ImportPanel fen={boardFen} pgn={pgn} onLoadGame={loadGame} onLoadFen={loadFen} />
+      </div>
+
       {/* Board column */}
-      <div className="mx-auto w-full max-w-[min(720px,calc(100svh-8rem))]">
+      <div className="mx-auto w-full max-w-[min(720px,calc(100svh-8rem))] lg:col-start-1 lg:row-span-2 lg:row-start-1">
         {playerStrip(top)}
         <div className="flex gap-2">
           <div className="w-5 shrink-0 sm:w-6">
@@ -406,50 +454,7 @@ export function GameAnalysis() {
       </div>
 
       {/* Side panel */}
-      <aside className="flex flex-col gap-5">
-        {/* Report call-to-action / progress */}
-        {g.main.length > 0 && !rv && (
-          <div className="glass space-y-3 rounded-2xl p-5" data-testid="review-cta">
-            {reviewing ? (
-              <>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-fog-200">Analysing move {Math.max(0, progress.done - 1)} of {progress.total - 1}…</span>
-                  <span className="font-mono text-fog-400">{pct}%</span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-ink-900">
-                  <div className="h-full rounded-full bg-gradient-to-r from-azure-600 to-azure-400 transition-[width] duration-300" style={{ width: `${pct}%` }} />
-                </div>
-                <Button variant="ghost" size="sm" onClick={cancelReview}>Cancel</Button>
-              </>
-            ) : (
-              <>
-                <p className="font-display text-lg font-semibold text-fog-50">Get a game report</p>
-                <p className="text-sm text-fog-300">
-                  Stockfish checks every move and labels it — brilliant, great, best, book, inaccuracy, mistake, miss or blunder — with accuracy for both players.
-                </p>
-                <div className="flex gap-1 rounded-lg bg-ink-900/60 p-1 text-xs" role="radiogroup" aria-label="Analysis depth">
-                  {DEPTHS.map((d) => (
-                    <button
-                      key={d.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={depthId === d.id}
-                      onClick={() => setDepthId(d.id)}
-                      className={`flex-1 rounded-md px-2 py-1.5 font-semibold ${depthId === d.id ? "bg-ink-600 text-fog-50" : "text-fog-400"}`}
-                    >
-                      {d.label} <span className="font-normal text-fog-500">d{d.depth}</span>
-                    </button>
-                  ))}
-                </div>
-                <Button className="w-full" onClick={startReview} disabled={reviewEngine.status !== "ready"} data-testid="start-review">
-                  {reviewEngine.status === "loading" ? "Loading engine…" : reviewEngine.status === "error" ? "Engine unavailable" : "Analyse game"}
-                </Button>
-                {reviewError && <p className="text-xs text-danger">{reviewError}</p>}
-              </>
-            )}
-          </div>
-        )}
-
+      <aside className="flex flex-col gap-5 lg:col-start-2 lg:row-start-2">
         {rv && <ReportCard review={rv} names={names} ply={mainPly >= 0 ? mainPly : 0} onSelect={(p) => { setRetry(null); g.goTo(p); }} onNextKeyMove={nextKeyMove} />}
 
         {/* Current move / status — first on phones so it sits right under the board */}
@@ -608,7 +613,6 @@ export function GameAnalysis() {
           )}
         </div>
 
-        <ImportPanel fen={boardFen} pgn={pgn} onLoadGame={loadGame} onLoadFen={loadFen} />
         <p className="px-1 text-[11px] leading-relaxed text-fog-500">
           Move labels use win-chance changes from Stockfish 19 running in your browser. Book moves come from the Lichess opening list (CC0). Labels are an estimate, not the same system as any other site.
         </p>
