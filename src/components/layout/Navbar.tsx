@@ -9,17 +9,46 @@ import { currentStreak } from "@/lib/progress/selectors";
 import { useToday } from "@/lib/progress/useToday";
 
 const LINKS = [
-  { href: "/puzzles/daily", label: "Daily Puzzle" },
-  { href: "/puzzles", label: "Puzzles" },
-  { href: "/openings", label: "Openings" },
-  { href: "/learn", label: "Learn" },
-  { href: "/board", label: "Board" },
-  { href: "/dashboard", label: "Dashboard" },
+  { href: "/puzzles/themes", label: "Puzzles", match: ["/puzzles"] },
+  { href: "/openings", label: "Openings", match: ["/openings"] },
+  { href: "/endgames", label: "Endgames", match: ["/endgames"] },
+  { href: "/play", label: "Play", match: ["/play"] },
+  { href: "/learn", label: "Learn", match: ["/learn"] },
+  { href: "/dashboard", label: "Progress", match: ["/dashboard"] },
 ];
 
-function isActive(pathname: string, href: string) {
-  if (href === "/puzzles") return pathname === "/puzzles";
-  return pathname === href || pathname.startsWith(`${href}/`);
+/** Full menu for small screens, grouped like the site structure. */
+const MENU: { title: string; links: { href: string; label: string }[] }[] = [
+  {
+    title: "Puzzles",
+    links: [
+      { href: "/puzzles/daily", label: "Daily puzzle" },
+      { href: "/puzzles/themes", label: "Tactics by theme" },
+      { href: "/puzzles/rush", label: "Puzzle Rush" },
+      { href: "/puzzles", label: "Classic puzzles" },
+    ],
+  },
+  {
+    title: "Learn",
+    links: [
+      { href: "/learn", label: "Learning paths" },
+      { href: "/openings", label: "Openings" },
+      { href: "/endgames", label: "Endgames" },
+    ],
+  },
+  {
+    title: "Practice",
+    links: [
+      { href: "/play", label: "Play the computer" },
+      { href: "/board", label: "Analysis board" },
+    ],
+  },
+  { title: "You", links: [{ href: "/dashboard", label: "My progress" }] },
+];
+
+function isActive(pathname: string, href: string, match?: string[]) {
+  if (match) return match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
+  return pathname === href;
 }
 
 export function Navbar() {
@@ -40,7 +69,7 @@ export function Navbar() {
               <Link
                 href={l.href}
                 className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive(pathname, l.href) ? "bg-azure-500/15 text-azure-200" : "text-fog-300 hover:bg-white/5 hover:text-fog-50"
+                  isActive(pathname, l.href, l.match) ? "bg-azure-500/15 text-azure-200" : "text-fog-300 hover:bg-white/5 hover:text-fog-50"
                 }`}
               >
                 {l.label}
@@ -76,22 +105,29 @@ export function Navbar() {
         </div>
       </nav>
       {open && (
-        <div className="border-t border-white/5 px-4 pb-4 lg:hidden animate-fade-up">
-          <ul className="grid gap-1 pt-2">
-            {LINKS.map((l) => (
-              <li key={l.href}>
-                <Link
-                  href={l.href}
-                  onClick={() => setOpen(false)}
-                  className={`block rounded-lg px-3 py-2.5 text-sm font-medium ${
-                    isActive(pathname, l.href) ? "bg-azure-500/15 text-azure-200" : "text-fog-200 hover:bg-white/5"
-                  }`}
-                >
-                  {l.label}
-                </Link>
-              </li>
+        <div className="max-h-[calc(100svh-4rem)] overflow-y-auto border-t border-white/5 px-4 pb-6 lg:hidden animate-fade-up">
+          <div className="grid gap-5 pt-4 sm:grid-cols-2">
+            {MENU.map((group) => (
+              <div key={group.title}>
+                <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-fog-500">{group.title}</p>
+                <ul className="mt-1 grid gap-0.5">
+                  {group.links.map((l) => (
+                    <li key={l.href}>
+                      <Link
+                        href={l.href}
+                        onClick={() => setOpen(false)}
+                        className={`block rounded-lg px-3 py-2.5 text-sm font-medium ${
+                          isActive(pathname, l.href) ? "bg-azure-500/15 text-azure-200" : "text-fog-200 hover:bg-white/5"
+                        }`}
+                      >
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         </div>
       )}
     </header>

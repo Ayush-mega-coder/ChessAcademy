@@ -15,6 +15,12 @@ const ROUTES = [
   "/learn",
   "/dashboard",
   "/board",
+  "/puzzles/themes",
+  "/puzzles/themes/fork",
+  "/puzzles/rush",
+  "/play",
+  "/endgames",
+  "/endgames/lucena",
 ];
 
 const VIEWPORTS = [
@@ -29,7 +35,9 @@ for (const vp of VIEWPORTS) {
     for (const route of ROUTES) {
       test(`${route} renders without errors or horizontal overflow`, async ({ page }) => {
         const errors = trackErrors(page);
-        const res = await page.goto(route, { waitUntil: "networkidle" });
+        // Engine pages keep a Web Worker download open, so "networkidle" never settles there.
+        const usesEngine = route.startsWith("/endgames/") || route === "/play";
+        const res = await page.goto(route, { waitUntil: usesEngine ? "load" : "networkidle" });
         expect(res?.status()).toBe(200);
         await expect(page.locator("h1").first()).toBeVisible();
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build"
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
+    "puzzles:build": "node scripts/build-puzzles.mjs"
   },
   "dependencies": {
     "chess.js": "^1.4.0",

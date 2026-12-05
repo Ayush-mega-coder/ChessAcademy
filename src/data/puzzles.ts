@@ -17,6 +17,12 @@ export interface Puzzle {
   goal: string;
   /** Explanation shown after solving (or revealing) the puzzle. */
   explanation: string;
+  /** Theme keys (lib/puzzles/themes). Derived from `themes` when absent. */
+  themeKeys?: string[];
+  /** The opponent's previous move, highlighted on the board. */
+  lastMove?: { from: string; to: string };
+  /** Where the puzzle comes from (e.g. Lichess). */
+  sourceUrl?: string;
 }
 
 export const PUZZLES: Puzzle[] = [

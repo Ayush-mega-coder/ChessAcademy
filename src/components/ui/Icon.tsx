@@ -12,10 +12,19 @@ const PATHS: Record<string, string> = {
   check: "M5 12.5l4.5 4.5L19 7.5",
   lock: "M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z",
   arrow: "M5 12h14m-6-6l6 6-6 6",
+  bolt: "M13 2L4 14h7l-1 8 9-12h-7l1-8z",
+  flag: "M5 21V4m0 0h11l-2 4 2 4H5",
+  play: "M8 5v14l11-7L8 5z",
+  shield: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z",
+  users: "M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM21 19v-1a4 4 0 0 0-3-3.9M15 3.1a3.5 3.5 0 0 1 0 6.8",
+  home: "M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5",
+  share: "M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13",
+  clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4v5l3 2",
+  undo: "M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3",
   knight: "M8 21h10v-2c0-4-1-7-3-9l1-4-3 1-2-3-1 4c-3 2-5 5-5 7l3 1 2-2c1 1 1 2-2 5v2z",
 };
 
-const STROKED = new Set(["book", "chart", "check", "lock", "arrow", "target"]);
+const STROKED = new Set(["book", "chart", "check", "lock", "arrow", "target", "flag", "users", "home", "share", "clock", "undo"]);
 
 export function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof PATHS | string; className?: string }) {
   const d = PATHS[name] ?? PATHS.spark;
