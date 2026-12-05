@@ -1,0 +1,396 @@
+"use client";
+
+import Link from "next/link";
+import { use, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ChessBoard } from "@/components/board/ChessBoard";
+import { MoveList } from "@/components/board/MoveList";
+import { Avatar } from "@/components/account/Avatar";
+import { Button, LinkButton } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { accountsEnabled } from "@/lib/account/supabase";
+import { useAccount } from "@/lib/account/account";
+import { tryMove, toUci, type MoveInput } from "@/lib/chess/moves";
+import { callOnline, useOnlineGame, type PlayerInfo } from "@/lib/online/client";
+import {
+  buildGame,
+  clockState,
+  colorOf,
+  describeEnd,
+  describeTimeControl,
+  formatClock,
+  gamePgn,
+  opposite,
+  sideToMove,
+  type Color,
+  type OnlineGameRow,
+} from "@/lib/online/rules";
+
+const nameOf = (p: PlayerInfo | undefined) => (p ? p.display_name || p.username : "Waiting…");
+
+export function OnlineGameView({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  if (!accountsEnabled) {
+    return (
+      <div className="glass mx-auto max-w-lg rounded-2xl p-6 text-center">
+        <p className="font-display text-xl text-fog-50">Online play isn&apos;t switched on yet</p>
+        <p className="mt-2 text-sm text-fog-300">It needs player accounts. See docs/ONLINE_PLAY_SETUP.md.</p>
+      </div>
+    );
+  }
+  return <OnlineGame id={id} />;
+}
+
+function OnlineGame({ id }: { id: string }) {
+  const account = useAccount();
+  const router = useRouter();
+  const { game, load, players, offset, connected, accept, refetch } = useOnlineGame(id);
+
+  if (load === "missing") {
+    return (
+      <div className="glass mx-auto max-w-lg rounded-2xl p-6 text-center" data-testid="online-missing">
+        <p className="font-display text-xl text-fog-50">Game not found</p>
+        <p className="mt-2 text-sm text-fog-300">The link may be wrong, or the game was removed.</p>
+        <LinkButton href="/play/friend" className="mt-4">Start a new game</LinkButton>
+      </div>
+    );
+  }
+  if (load === "error") {
+    return (
+      <div className="glass mx-auto max-w-lg rounded-2xl p-6 text-center">
+        <p className="font-display text-xl text-fog-50">Couldn&apos;t load this game</p>
+        <p className="mt-2 text-sm text-fog-300">Check your connection, or ask the site owner to run the online-games database step.</p>
+        <Button className="mt-4" onClick={() => void refetch()}>Try again</Button>
+      </div>
+    );
+  }
+  if (!game) return <div className="h-96 animate-pulse rounded-2xl bg-ink-700/40" />;
+
+  return (
+    <LiveGame
+      key={game.id}
+      game={game}
+      players={players}
+      offset={offset}
+      connected={connected}
+      userId={account.status === "signed-in" ? account.userId : null}
+      accountLoading={account.status === "loading"}
+      onUpdate={accept}
+      onRefetch={refetch}
+      onNavigate={(path) => router.push(path)}
+    />
+  );
+}
+
+interface LiveProps {
+  game: OnlineGameRow;
+  players: Record<string, PlayerInfo>;
+  offset: number;
+  connected: boolean;
+  userId: string | null;
+  accountLoading: boolean;
+  onUpdate: (row: OnlineGameRow | undefined) => void;
+  onRefetch: () => Promise<void>;
+  onNavigate: (path: string) => void;
+}
+
+function LiveGame({ game, players, offset, connected, userId, accountLoading, onUpdate, onRefetch, onNavigate }: LiveProps) {
+  const me = colorOf(game, userId);
+  const [pending, setPending] = useState<{ ply: number; san: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmResign, setConfirmResign] = useState(false);
+  const [flipped, setFlipped] = useState(false);
+  const [copied, setCopied] = useState<"link" | "pgn" | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const flagSentAt = useRef(0);
+
+  const showPending = pending && pending.ply === game.moves.length;
+  const sans = useMemo(() => (showPending ? [...game.moves, pending.san] : game.moves), [game.moves, showPending, pending]);
+  const chess = useMemo(() => buildGame(game.start_fen, sans), [game.start_fen, sans]);
+  const history = chess.history({ verbose: true });
+  const last = history[history.length - 1];
+  const turn = sideToMove({ start_fen: game.start_fen, moves: sans });
+  const active = game.status === "active";
+  const myTurn = active && me !== null && turn === me && !showPending;
+
+  // Tick the clocks.
+  const ticking = active && game.initial_ms != null;
+  useEffect(() => {
+    if (!ticking) return;
+    const t = setInterval(() => setNow(Date.now()), 100);
+    return () => clearInterval(t);
+  }, [ticking]);
+  const clocks = clockState(game, now + offset);
+
+  // A player whose opponent's clock hits zero asks the server to end the game.
+  useEffect(() => {
+    if (!me || !clocks.running) return;
+    if ((clocks[clocks.running] ?? 1) > 0) return;
+    if (Date.now() - flagSentAt.current < 2000) return;
+    flagSentAt.current = Date.now();
+    void callOnline("flag", { gameId: game.id }).then((r) => onUpdate(r.game));
+  });
+
+  // Both players follow a rematch into the new game.
+  useEffect(() => {
+    if (game.rematch_id && me) onNavigate(`/g/${game.rematch_id}`);
+  }, [game.rematch_id, me, onNavigate]);
+
+  const act = async (action: string) => {
+    setBusy(true);
+    setNotice(null);
+    const r = await callOnline(action, { gameId: game.id });
+    setBusy(false);
+    if (r.error) {
+      setNotice(r.error);
+      void onRefetch();
+    } else onUpdate(r.game);
+  };
+
+  const onMove = (input: MoveInput) => {
+    if (!myTurn) return false;
+    const played = tryMove(chess, input);
+    if (!played) return false;
+    const ply = game.moves.length;
+    setPending({ ply, san: played.san });
+    setNotice(null);
+    void callOnline("move", { gameId: game.id, ply, move: toUci(played) }).then((r) => {
+      if (r.error) {
+        setPending(null);
+        setNotice(r.error);
+        void onRefetch();
+      } else onUpdate(r.game);
+    });
+    return true;
+  };
+
+  const inviteUrl = typeof window === "undefined" ? `/g/${game.id}` : `${window.location.origin}/g/${game.id}`;
+  const copy = async (what: "link" | "pgn") => {
+    const text = what === "link" ? inviteUrl : gamePgn(game, { w: nameOf(players[game.white_id ?? ""]), b: nameOf(players[game.black_id ?? ""]) });
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(what);
+      setTimeout(() => setCopied(null), 1500);
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
+  const share = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Play chess with me", text: "Join my game on 64 Squares", url: inviteUrl });
+        return;
+      } catch {
+        /* cancelled */
+      }
+    }
+    void copy("link");
+  };
+
+  const bottomColor: Color = (me ?? "w") === "w" ? (flipped ? "b" : "w") : flipped ? "w" : "b";
+  const orientation = bottomColor === "w" ? "white" : "black";
+
+  const playerBar = (color: Color) => {
+    const pid = color === "w" ? game.white_id : game.black_id;
+    const p = pid ? players[pid] : undefined;
+    const left = clocks[color];
+    const running = clocks.running === color;
+    const low = left != null && left < 20_000;
+    return (
+      <div className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2 ring-1 transition ${active && turn === color ? "bg-azure-500/15 ring-azure-400/40" : "bg-ink-800/60 ring-white/5"}`}>
+        <span className="flex min-w-0 items-center gap-2 text-sm">
+          {p ? <Avatar url={p.avatar_url} name={nameOf(p)} size={28} /> : <span className={`h-3.5 w-3.5 rounded-full ring-1 ring-white/30 ${color === "w" ? "bg-white" : "bg-ink-950"}`} />}
+          {p ? (
+            <Link href={`/u/${p.username}`} className="truncate font-semibold text-fog-50 hover:text-azure-200">
+              {nameOf(p)}
+            </Link>
+          ) : (
+            <span className="truncate text-fog-400">{pid ? "Player" : "Waiting for opponent…"}</span>
+          )}
+          {pid && pid === userId && <span className="text-xs text-fog-400">(you)</span>}
+          {active && game.draw_offer === color && <span className="rounded-md bg-gold/15 px-1.5 py-0.5 text-xs text-gold">offers a draw</span>}
+        </span>
+        {left != null && (
+          <span
+            className={`shrink-0 rounded-lg px-2.5 py-1 font-mono text-lg tabular-nums ring-1 ${
+              running ? (low ? "bg-danger/25 text-fog-50 ring-danger/50" : "bg-fog-50 text-ink-950 ring-white/40") : "bg-ink-900/70 text-fog-300 ring-white/10"
+            }`}
+            data-testid={`clock-${color}`}
+          >
+            {formatClock(left)}
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  const opponentOffersDraw = active && me && game.draw_offer === opposite(me);
+  const iOfferedDraw = active && me && game.draw_offer === me;
+  const canAbort = me && ((active && game.moves.length < 2) || game.status === "waiting");
+
+  let statusText: string;
+  if (game.status === "waiting") statusText = me ? "Waiting for your friend to join…" : "Waiting for a second player";
+  else if (active) {
+    if (me) statusText = myTurn ? "Your move" : showPending ? "Sending…" : "Opponent is thinking…";
+    else statusText = `${turn === "w" ? "White" : "Black"} to move`;
+    if (game.initial_ms != null && game.moves.length < 2) statusText += " · the clock starts after each side's first move";
+  } else statusText = describeEnd(game);
+
+  const myResult = game.status === "finished" && me && game.result ? (game.result === "1/2-1/2" ? "draw" : (game.result === "1-0") === (me === "w") ? "win" : "loss") : null;
+
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
+      <div className="mx-auto w-full max-w-[min(640px,calc(100svh-14rem))] space-y-2">
+        {!connected && <p className="rounded-lg bg-gold/10 px-3 py-1.5 text-center text-xs text-gold ring-1 ring-gold/30">Reconnecting…</p>}
+        {playerBar(opposite(bottomColor))}
+        <ChessBoard
+          id="online"
+          fen={chess.fen()}
+          orientation={orientation}
+          interactive={myTurn}
+          movableColor={me ?? undefined}
+          lastMove={last ? { from: last.from, to: last.to } : null}
+          onMove={onMove}
+        />
+        {playerBar(bottomColor)}
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {active && me && !confirmResign && (
+            <>
+              {opponentOffersDraw ? (
+                <>
+                  <Button size="sm" onClick={() => void act("accept-draw")} disabled={busy} data-testid="accept-draw">Accept draw</Button>
+                  <Button variant="secondary" size="sm" onClick={() => void act("decline-draw")} disabled={busy}>Decline</Button>
+                </>
+              ) : (
+                <Button variant="secondary" size="sm" onClick={() => void act("offer-draw")} disabled={busy || Boolean(iOfferedDraw) || game.moves.length < 2} data-testid="offer-draw">
+                  ½ {iOfferedDraw ? "Draw offered" : "Offer draw"}
+                </Button>
+              )}
+            </>
+          )}
+          <Button variant="ghost" size="sm" onClick={() => setFlipped((f) => !f)}>Flip</Button>
+          {canAbort && game.status === "active" && (
+            <Button variant="secondary" size="sm" onClick={() => void act("abort")} disabled={busy} data-testid="abort">Abort</Button>
+          )}
+          {active && me && game.moves.length >= 2 && (
+            <span className="ml-auto flex gap-2">
+              {confirmResign ? (
+                <>
+                  <Button variant="danger" size="sm" onClick={() => void act("resign").then(() => setConfirmResign(false))} disabled={busy} data-testid="confirm-resign">
+                    Yes, resign
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => setConfirmResign(false)}>Cancel</Button>
+                </>
+              ) : (
+                <Button variant="danger" size="sm" onClick={() => setConfirmResign(true)} data-testid="resign">
+                  <Icon name="flag" className="h-4 w-4" /> Resign
+                </Button>
+              )}
+            </span>
+          )}
+        </div>
+        {notice && <p className="text-sm text-danger" role="alert">{notice}</p>}
+      </div>
+
+      <aside className="space-y-4">
+        <div className="glass rounded-2xl p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-fog-400">
+              <Icon name="clock" className="mr-1 inline h-3.5 w-3.5" />
+              {describeTimeControl(game)}
+            </p>
+            {!me && game.status !== "waiting" && <span className="text-xs text-fog-400">Spectating</span>}
+          </div>
+          <p className="mt-2 text-sm text-fog-100" data-testid="online-status">{statusText}</p>
+        </div>
+
+        {game.status === "waiting" && (
+          <div className="glass rounded-2xl p-5" data-testid="online-waiting">
+            {me ? (
+              <>
+                <h2 className="font-display text-lg font-semibold text-fog-50">Invite your friend</h2>
+                <p className="mt-1 text-sm text-fog-300">Send them this link. The game starts as soon as they open it and join.</p>
+                <div className="mt-3 flex gap-2">
+                  <input readOnly value={inviteUrl} onFocus={(e) => e.currentTarget.select()} aria-label="Invite link" className="min-w-0 flex-1 rounded-lg bg-ink-900/80 px-3 py-2 font-mono text-xs text-fog-100 ring-1 ring-white/10" data-testid="invite-link" />
+                  <Button size="sm" variant="secondary" onClick={() => void copy("link")}>{copied === "link" ? "Copied!" : "Copy"}</Button>
+                </div>
+                <Button className="mt-3 w-full" onClick={() => void share()}>
+                  <Icon name="share" className="h-4 w-4" /> Share invite
+                </Button>
+                <button type="button" className="mt-3 text-sm text-fog-400 hover:text-fog-100" onClick={() => void act("abort")} disabled={busy}>
+                  Cancel game
+                </button>
+              </>
+            ) : userId ? (
+              <>
+                <h2 className="font-display text-lg font-semibold text-fog-50">{nameOf(players[game.created_by])} invited you to play</h2>
+                <p className="mt-1 text-sm text-fog-300">
+                  {describeTimeControl(game)} · you play {game.white_id ? "Black" : "White"}
+                </p>
+                <Button className="mt-4 w-full" size="lg" onClick={() => void act("join")} disabled={busy} data-testid="join-game">
+                  <Icon name="play" className="h-5 w-5" /> Join game
+                </Button>
+              </>
+            ) : accountLoading ? (
+              <div className="h-20 animate-pulse rounded-xl bg-ink-700/40" />
+            ) : (
+              <>
+                <h2 className="font-display text-lg font-semibold text-fog-50">You&apos;re invited to a game</h2>
+                <p className="mt-1 text-sm text-fog-300">Sign in (it&apos;s free and takes a click) to join.</p>
+                <LinkButton href={`/login?next=${encodeURIComponent(`/g/${game.id}`)}`} className="mt-4 w-full">
+                  Sign in to play
+                </LinkButton>
+              </>
+            )}
+          </div>
+        )}
+
+        {(game.status === "finished" || game.status === "aborted") && (
+          <div
+            className={`rounded-2xl p-5 text-center ring-1 animate-pop ${
+              myResult === "win" ? "bg-success/10 ring-success/30" : myResult === "loss" ? "bg-danger/10 ring-danger/30" : "bg-gold/10 ring-gold/30"
+            }`}
+            data-testid="online-result"
+          >
+            <p className="font-display text-3xl font-semibold text-fog-50">
+              {myResult === "win" ? "You won! 🎉" : myResult === "loss" ? "You lost" : myResult === "draw" ? "Draw" : game.status === "aborted" ? "No game" : game.result}
+            </p>
+            <p className="mt-1 text-sm text-fog-300">{describeEnd(game)}</p>
+            {me && game.status === "finished" && (
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                {game.rematch_offer === opposite(me) ? (
+                  <Button onClick={() => void act("rematch")} disabled={busy} data-testid="accept-rematch">Accept rematch</Button>
+                ) : (
+                  <Button onClick={() => void act("rematch")} disabled={busy || game.rematch_offer === me} data-testid="rematch">
+                    {game.rematch_offer === me ? "Rematch offered" : "Rematch"}
+                  </Button>
+                )}
+                <LinkButton href="/play/friend" variant="secondary">New game</LinkButton>
+              </div>
+            )}
+            {me && game.rematch_offer === opposite(me) && <p className="mt-2 text-xs text-fog-200">Your opponent wants a rematch.</p>}
+            {me && game.status === "aborted" && <LinkButton href="/play/friend" className="mt-4">New game</LinkButton>}
+            {me && game.status === "finished" && <p className="mt-3 text-xs text-fog-300">Saved to both players&apos; game history.</p>}
+            {game.moves.length > 0 && (
+              <button type="button" className="mt-3 text-sm text-fog-400 hover:text-fog-100" onClick={() => void copy("pgn")}>
+                {copied === "pgn" ? "PGN copied!" : "Copy PGN"}
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="glass rounded-2xl p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-fog-400">Moves</p>
+          <MoveList
+            sans={sans}
+            startsWithBlack={game.start_fen.split(" ")[1] === "b"}
+            firstMoveNumber={Number(game.start_fen.split(" ")[5] ?? 1)}
+            className="mt-2 max-h-72"
+            emptyText={game.status === "waiting" ? "The game hasn't started yet." : "White to make the first move."}
+          />
+        </div>
+      </aside>
+    </div>
+  );
+}

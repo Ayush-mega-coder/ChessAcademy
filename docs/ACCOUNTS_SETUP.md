@@ -76,3 +76,7 @@ For local development copy `.env.example` to `.env.local` and fill in the same t
   but a determined user could edit their own numbers. Server-side verification (re-checking each puzzle on the server)
   is the next step if the leaderboard ever needs to be cheat-proof.
 - Deleting an account (Settings → Delete account) removes the profile, progress and games permanently.
+
+## Next: online play
+
+To let players play each other by invite link, follow [ONLINE_PLAY_SETUP.md](ONLINE_PLAY_SETUP.md).

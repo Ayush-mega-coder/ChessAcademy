@@ -44,6 +44,7 @@ const MENU: { title: string; links: { href: string; label: string }[] }[] = [
     title: "Practice",
     links: [
       { href: "/play", label: "Play the computer" },
+      { href: "/play/friend", label: "Play a friend online" },
       { href: "/board", label: "Analysis board" },
     ],
   },
