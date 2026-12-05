@@ -1,8 +1,5 @@
 import Link from "next/link";
 import { HomeDailyPuzzle } from "@/components/home/HomeDailyPuzzle";
-import { GameCards } from "@/components/games/GameCards";
-import { ProgressPreview } from "@/components/home/ProgressPreview";
-import { OpeningCard } from "@/components/home/OpeningCard";
 import { LinkButton } from "@/components/ui/Button";
 import { SectionHeading } from "@/components/ui/Card";
 import { Badge, difficultyTone } from "@/components/ui/Badge";
@@ -12,7 +9,6 @@ import { PUZZLES } from "@/data/puzzles";
 import { LEARNING_PATHS } from "@/data/paths";
 import { LIBRARY_SIZE } from "@/data/library";
 import { ENDGAMES } from "@/data/endgames";
-import { TodayPanel } from "@/components/home/TodayPanel";
 
 const MODES = [
   { href: "/puzzles/themes", icon: "target", title: "Tactics Academy", text: "Forks, pins, skewers, sacrifices and mating patterns — puzzles matched to your rating.", tag: "Build your eye" },
@@ -21,15 +17,15 @@ const MODES = [
   { href: "/play", icon: "knight", title: "Play the Computer", text: "Full games from beginner to master level, with hints and takebacks.", tag: "5 levels" },
 ];
 
+const EXPLORE = [
+  { href: "/openings", icon: "book", title: "Openings", text: `${OPENINGS.length} courses with lessons and traps` },
+  { href: "/games", icon: "trophy", title: "Famous games", text: "Replay Morphy, Fischer, Kasparov and more" },
+];
+
 export default function HomePage() {
 
   return (
     <>
-      {/* Returning players see their day first */}
-      <section className="mx-auto max-w-7xl px-4 pt-6 empty:hidden sm:px-6 lg:px-8">
-        <TodayPanel hideForNewVisitors />
-      </section>
-
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="bg-grid absolute inset-0" aria-hidden="true" />
@@ -97,82 +93,54 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Popular openings */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <SectionHeading eyebrow="Popular openings" title="Courses that explain the why" description={`${OPENINGS.length} courses with lessons, traps and a practice mode.`} />
-          <LinkButton href="/openings" variant="ghost">
-            All courses <Icon name="arrow" className="h-4 w-4" />
-          </LinkButton>
-        </div>
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {OPENINGS.slice(0, 6).map((o) => (
-            <OpeningCard key={o.slug} opening={o} />
-          ))}
-        </div>
-      </section>
-
-      {/* Famous games */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <SectionHeading eyebrow="Famous games" title="Replay the legends" description="Morphy, Fischer, Kasparov and more — move by move." />
-          <LinkButton href="/games" variant="ghost">
-            All games <Icon name="arrow" className="h-4 w-4" />
-          </LinkButton>
-        </div>
-        <div className="mt-10">
-          <GameCards limit={4} />
-        </div>
-      </section>
-
-      {/* Learning paths */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <SectionHeading
-          eyebrow="Learning paths"
-          title="A clear route from beginner to tournament player"
-          description="Follow a structured path that mixes tactics and openings at the right level. Your progress is tracked automatically."
-          align="center"
-        />
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {LEARNING_PATHS.map((path, i) => (
+      {/* Explore: openings and famous games live on their own pages */}
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
+        <SectionHeading eyebrow="Explore" title="Study and replay" />
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4">
+          {EXPLORE.map((e) => (
             <Link
-              key={path.id}
-              href={`/learn#${path.id}`}
-              className="glass group relative flex flex-col overflow-hidden rounded-2xl p-6 transition duration-300 hover:-translate-y-1 hover:ring-1 hover:ring-azure-400/40"
+              key={e.href}
+              href={e.href}
+              className="glass group flex items-center gap-4 rounded-2xl p-4 transition duration-300 hover:-translate-y-1 hover:ring-1 hover:ring-azure-400/40 sm:p-6"
             >
-              <span className="absolute -right-4 -top-6 font-display text-[7rem] font-bold leading-none text-white/[0.03]">
-                {i + 1}
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-azure-500/15 text-azure-300 ring-1 ring-azure-400/25">
+                <Icon name={e.icon} className="h-6 w-6" />
               </span>
-              <Badge tone={difficultyTone(path.level)} className="self-start">
-                {path.level}
-              </Badge>
-              <h3 className="mt-4 font-display text-2xl font-semibold text-fog-50">{path.title}</h3>
-              <p className="text-xs text-fog-400">Rating {path.ratingRange}</p>
-              <p className="mt-3 text-sm leading-relaxed text-fog-300">{path.description}</p>
-              <ul className="mt-5 space-y-2 text-sm text-fog-200">
-                {path.outcomes.map((o) => (
-                  <li key={o} className="flex gap-2">
-                    <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-azure-400" /> {o}
-                  </li>
-                ))}
-              </ul>
-              <span className="mt-auto inline-flex items-center gap-1 pt-6 text-sm font-medium text-azure-300 group-hover:text-azure-200">
-                {path.steps.length} steps <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-1" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-lg font-semibold text-fog-50 sm:text-xl">{e.title}</span>
+                <span className="block text-sm text-fog-400">{e.text}</span>
               </span>
+              <Icon name="arrow" className="h-5 w-5 shrink-0 text-azure-300 transition group-hover:translate-x-1" />
             </Link>
           ))}
         </div>
       </section>
 
-      {/* Progress */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <SectionHeading
-          eyebrow="Your progress"
-          title="Streaks, rating and achievements"
-          description="Solve a puzzle or finish a lesson every day to keep your streak alive. Sign in to save it on every device."
-        />
-        <div className="mt-10">
-          <ProgressPreview />
+      {/* Learning paths */}
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <SectionHeading eyebrow="Learning paths" title="Pick your level" />
+          <LinkButton href="/learn" variant="ghost">
+            All paths <Icon name="arrow" className="h-4 w-4" />
+          </LinkButton>
+        </div>
+        <div className="mt-6 grid gap-3 md:grid-cols-3 md:gap-4">
+          {LEARNING_PATHS.map((path) => (
+            <Link
+              key={path.id}
+              href={`/learn#${path.id}`}
+              className="glass group flex items-center gap-4 rounded-2xl p-4 transition duration-300 hover:-translate-y-1 hover:ring-1 hover:ring-azure-400/40 sm:p-5"
+            >
+              <span className="min-w-0 flex-1">
+                <Badge tone={difficultyTone(path.level)}>{path.level}</Badge>
+                <span className="mt-2 block font-display text-lg font-semibold text-fog-50">{path.title}</span>
+                <span className="block text-xs text-fog-400">
+                  Rating {path.ratingRange} · {path.steps.length} steps
+                </span>
+              </span>
+              <Icon name="arrow" className="h-5 w-5 shrink-0 text-azure-300 transition group-hover:translate-x-1" />
+            </Link>
+          ))}
         </div>
       </section>
 

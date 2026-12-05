@@ -1,5 +1,10 @@
-import { PUZZLES, type Puzzle } from "@/data/puzzles";
+import type { Puzzle } from "@/data/puzzles";
+import { DAILY_LIBRARY } from "@/data/daily";
 import { dayNumber } from "@/lib/progress/dates";
+import { toPuzzle } from "./library";
+
+/** Real Lichess puzzles rated 1400–1900 (see scripts/build-daily.mjs). */
+export const DAILY_BANK: Puzzle[] = DAILY_LIBRARY.map((lp) => toPuzzle(lp));
 
 /**
  * Deterministic daily pick: everyone sees the same puzzle on the same local date.
@@ -12,7 +17,7 @@ export function dailyPuzzleIndex(dateKey: string, count: number): number {
   return (((dayNumber(dateKey) * stride) % count) + count) % count;
 }
 
-export function dailyPuzzle(dateKey: string, bank: Puzzle[] = PUZZLES): Puzzle {
+export function dailyPuzzle(dateKey: string, bank: Puzzle[] = DAILY_BANK): Puzzle {
   return bank[dailyPuzzleIndex(dateKey, bank.length)];
 }
 

@@ -24,8 +24,8 @@ describe("dates", () => {
 describe("puzzle results", () => {
   it("updates rating, stats, activity and achievements on a clean solve", () => {
     const r = applyPuzzleResult(createDefaultProgress(), { ...base, puzzleId: "p001", solved: true, clean: true });
-    expect(r.data.puzzleRating).toBe(1216);
-    expect(r.ratingDelta).toBe(16);
+    expect(r.data.puzzleRating).toBe(1232); // provisional K for the first puzzles
+    expect(r.ratingDelta).toBe(32);
     expect(r.data.stats).toMatchObject({ puzzlesAttempted: 1, puzzlesSolved: 1, cleanSolves: 1 });
     expect(r.data.activityDays).toEqual(["2026-12-04"]);
     expect(r.unlocked.map((a) => a.id)).toContain("first-solve");

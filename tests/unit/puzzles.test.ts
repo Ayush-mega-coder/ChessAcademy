@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { getPuzzle, PUZZLES } from "@/data/puzzles";
+import { getPuzzle } from "@/data/puzzles";
 import { judgeMove, solutionSan, solverColor } from "@/lib/puzzles/engine";
 import { expectedScore, updateRating, MIN_RATING } from "@/lib/puzzles/rating";
-import { dailyPuzzle, dailyPuzzleIndex } from "@/lib/puzzles/daily";
+import { DAILY_BANK, dailyPuzzle, dailyPuzzleIndex } from "@/lib/puzzles/daily";
 import { addDays } from "@/lib/progress/dates";
 
 describe("puzzle engine", () => {
@@ -67,8 +67,11 @@ describe("daily puzzle", () => {
   });
   it("cycles through every puzzle before repeating", () => {
     const seen = new Set<number>();
-    for (let i = 0; i < PUZZLES.length; i++) seen.add(dailyPuzzleIndex(addDays("2026-01-01", i), PUZZLES.length));
-    expect(seen.size).toBe(PUZZLES.length);
+    for (let i = 0; i < DAILY_BANK.length; i++) seen.add(dailyPuzzleIndex(addDays("2026-01-01", i), DAILY_BANK.length));
+    expect(seen.size).toBe(DAILY_BANK.length);
+  });
+  it("is never a beginner puzzle", () => {
+    expect(Math.min(...DAILY_BANK.map((p) => p.rating))).toBeGreaterThanOrEqual(1400);
   });
   it("changes from one day to the next", () => {
     expect(dailyPuzzle("2026-12-04").id).not.toBe(dailyPuzzle("2026-12-05").id);

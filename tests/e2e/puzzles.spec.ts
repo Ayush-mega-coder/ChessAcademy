@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { Chess } from "chess.js";
 import { PUZZLES } from "../../src/data/puzzles";
-import { dailyPuzzle } from "../../src/lib/puzzles/daily";
+import { DAILY_BANK, dailyPuzzle } from "../../src/lib/puzzles/daily";
 import { playNotation } from "../../src/lib/chess/moves";
 import { clickMove, dragMove, expectFen, squareStyle, trackErrors } from "./helpers";
 
 async function playSolution(page: Page, puzzleId: string, useDrag = false) {
-  const p = PUZZLES.find((x) => x.id === puzzleId)!;
+  const p = (PUZZLES.find((x) => x.id === puzzleId) ?? DAILY_BANK.find((x) => x.id === puzzleId))!;
   const g = new Chess(p.fen);
   for (let i = 0; i < p.solution.length; i++) {
     const m = playNotation(g, p.solution[i])!;

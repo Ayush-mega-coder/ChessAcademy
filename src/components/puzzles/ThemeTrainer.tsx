@@ -9,10 +9,12 @@ import { useProgress } from "@/lib/progress/useProgress";
 
 const LEVELS: ("Adaptive" | Difficulty)[] = ["Adaptive", "Beginner", "Intermediate", "Advanced"];
 const RANGES: Record<Difficulty, [number, number]> = {
-  Beginner: [0, 1199],
-  Intermediate: [1200, 1799],
-  Advanced: [1800, 4000],
+  Beginner: [1000, 1399],
+  Intermediate: [1400, 1899],
+  Advanced: [1900, 4000],
 };
+/** Adaptive puzzles sit a bit above the player's rating so they stretch them. */
+const STRETCH = 200;
 
 export function ThemeTrainer({ themeKey, label }: { themeKey: string; label: string }) {
   const { progress, hydrated } = useProgress();
@@ -40,10 +42,11 @@ export function ThemeTrainer({ themeKey, label }: { themeKey: string; label: str
     if (level !== "Adaptive") {
       const [lo, hi] = RANGES[level];
       const inBand = pool.filter((p) => p.r >= lo && p.r <= hi);
-      if (inBand.length) return inBand[0];
+      if (inBand.length) return inBand[(exclude.length * 7) % inBand.length];
     }
-    const target = progress.puzzleRating;
-    return [...pool].sort((a, b) => Math.abs(a.r - target) - Math.abs(b.r - target))[0] ?? puzzles[0];
+    const target = progress.puzzleRating + STRETCH;
+    const sorted = [...pool].sort((a, b) => Math.abs(a.r - target) - Math.abs(b.r - target));
+    return sorted[0] ?? puzzles[0];
   };
 
   const currentLp = puzzles?.find((p) => p.i === currentId) ?? (hydrated ? pick(skipped) : null);
