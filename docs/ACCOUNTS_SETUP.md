@@ -21,6 +21,9 @@ Allow about 15 minutes.
 
 3. Then run [`supabase/migrations/0002_backfill_profiles.sql`](../supabase/migrations/0002_backfill_profiles.sql) the same way.
    It creates profiles for anyone who signed in before step 2, and lets the site create a missing profile itself.
+4. Finally run [`supabase/migrations/0003_grants.sql`](../supabase/migrations/0003_grants.sql). It gives the website's key
+   access to the tables (newer Supabase projects don't do this automatically — without it you'll see
+   "permission denied for table profiles").
 
 ## 3. Turn on Google sign-in
 
