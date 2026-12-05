@@ -18,6 +18,7 @@ import Link from "next/link";
 import { useToday } from "@/lib/progress/useToday";
 import type { GameResult } from "@/lib/progress/types";
 import type { Achievement } from "@/lib/progress/achievements";
+import { playSound } from "@/lib/sound/sounds";
 
 type ColorChoice = "w" | "b" | "random";
 
@@ -188,6 +189,12 @@ function GameView({ settings, onRematch, onNewGame }: { settings: Settings; onRe
 
   const g = useEngineGame({ startFen, userColor, chooseMove, enabled: engineStatus === "ready" && !resigned });
   const finished = g.over || resigned;
+
+  // Game start chime; resignation gets the game-over sound (checkmate/draws are played by the board).
+  useEffect(() => playSound("game-start"), []);
+  useEffect(() => {
+    if (resigned) playSound("game-end");
+  }, [resigned]);
 
   // Record the result once.
   useEffect(() => {

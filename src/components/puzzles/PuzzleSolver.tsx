@@ -13,6 +13,7 @@ import { expectedMove, judgeMove, positionAt, solutionSan, solverColor } from "@
 import { progressActions, useProgress } from "@/lib/progress/useProgress";
 import { useToday } from "@/lib/progress/useToday";
 import { themeKey } from "@/lib/puzzles/themes";
+import { playSound } from "@/lib/sound/sounds";
 import type { Achievement } from "@/lib/progress/achievements";
 
 type Phase = "solving" | "opponent" | "wrong" | "solved" | "revealed";
@@ -107,6 +108,7 @@ export function PuzzleSolver({ puzzle, isDaily = false, onNext, nextLabel = "Nex
       setMistakes(nextMistakes);
       setShakeKey((k) => k + 1);
       setFeedback({ tone: "bad", text: "Not the best move — look again. Checks, captures and threats first." });
+      playSound("puzzle-wrong");
       if (verdict.move) {
         setView({ ...view, fen: verdict.move.after, lastMove: null, phase: "wrong", wrongSquares: { from: verdict.move.from, to: verdict.move.to } });
         const restore = view;
@@ -124,6 +126,7 @@ export function PuzzleSolver({ puzzle, isDaily = false, onNext, nextLabel = "Nex
         text: verdict.alternativeMate ? "Checkmate! A different mate from the main line — that counts." : "Excellent — puzzle solved!",
       });
       finish(true, hintUsed, mistakes);
+      setTimeout(() => playSound("puzzle-correct"), 250);
       return true;
     }
 

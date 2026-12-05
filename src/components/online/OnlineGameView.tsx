@@ -12,6 +12,7 @@ import { accountsEnabled } from "@/lib/account/supabase";
 import { useAccount } from "@/lib/account/account";
 import { tryMove, toUci, type MoveInput } from "@/lib/chess/moves";
 import { callOnline, useOnlineGame, type PlayerInfo } from "@/lib/online/client";
+import { playSound } from "@/lib/sound/sounds";
 import {
   buildGame,
   clockState,
@@ -113,6 +114,17 @@ function LiveGame({ game, players, offset, connected, userId, accountLoading, on
   const turn = sideToMove({ start_fen: game.start_fen, moves: sans });
   const active = game.status === "active";
   const myTurn = active && me !== null && turn === me && !showPending;
+
+  // Start / end sounds. Checkmate and stalemate are already played by the board itself.
+  const prevStatus = useRef<string | null>(null);
+  const endedOnBoard = chess.isGameOver();
+  useEffect(() => {
+    const before = prevStatus.current;
+    prevStatus.current = game.status;
+    if (before === game.status) return;
+    if (game.status === "active" && (before === "waiting" || (before === null && game.moves.length === 0))) playSound("game-start");
+    else if (before === "active" && (game.status === "finished" || game.status === "aborted") && !endedOnBoard) playSound("game-end");
+  }, [game.status, game.moves.length, endedOnBoard]);
 
   // Tick the clocks.
   const ticking = active && game.initial_ms != null;

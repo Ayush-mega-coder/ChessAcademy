@@ -13,6 +13,7 @@ import { START_FEN, describeStatus, getStatus, toUci, type MoveInput } from "@/l
 import { lessonsCompleted } from "@/lib/progress/selectors";
 import { progressActions, useProgress } from "@/lib/progress/useProgress";
 import { useToday } from "@/lib/progress/useToday";
+import { playSound } from "@/lib/sound/sounds";
 
 type Mode = "learn" | "practice";
 
@@ -211,6 +212,7 @@ function LessonPlayer({ opening, lesson, mode }: { opening: OpeningCourse; lesso
         setFinished(true);
         setFeedback({ tone: "good", text: mode === "practice" ? "Line complete!" : "Lesson complete!" });
         record(mode, mistakes);
+        setTimeout(() => playSound("puzzle-correct"), 250);
       }
       return true;
     }
@@ -223,6 +225,7 @@ function LessonPlayer({ opening, lesson, mode }: { opening: OpeningCourse; lesso
       move = null;
     }
     if (mode === "practice") setMistakes((m) => m + 1);
+    playSound("puzzle-wrong");
     setFeedback({
       tone: "bad",
       text: mode === "practice" ? "That's not the book move. Try again — or use a hint." : `Not the lesson move. The book continues with ${expected.san}.`,
