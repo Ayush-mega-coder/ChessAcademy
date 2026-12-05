@@ -49,6 +49,10 @@ create policy "Live games are public" on public.online_games for select using (t
 -- Read-only for the website's key; writes happen on the server with the secret key.
 grant select on public.online_games to anon, authenticated;
 revoke insert, update, delete on public.online_games from anon, authenticated;
+-- The website's server writes with the secret (service_role) key.
+grant select, insert, update, delete on public.online_games to service_role;
+grant select on public.profiles to service_role;
+grant select, insert on public.games to service_role;
 
 drop trigger if exists online_games_touch on public.online_games;
 create trigger online_games_touch before update on public.online_games

@@ -11,6 +11,15 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const ACTIONS = new Set<OnlineAction["type"]>(["join", "move", "resign", "offer-draw", "accept-draw", "decline-draw", "abort", "flag", "rematch"]);
 const MAX_OPEN_GAMES = 10;
 
+/** Turns a database error into a message that says what to fix. */
+function dbProblem(e: { message?: string; code?: string } | null): string {
+  const code = e?.code ?? "";
+  const detail = `${e?.message ?? "unknown error"}${code ? ` (${code})` : ""}`;
+  if (code === "42P01" || code === "PGRST205") return `The online_games table is missing — run supabase/migrations/0004_online_games.sql in Supabase. [${detail}]`;
+  if (code === "42501") return `The database refused access — run supabase/migrations/0005_online_grants.sql in Supabase. [${detail}]`;
+  return `Couldn't save the game: ${detail}`;
+}
+
 const error = (status: number, message: string) => Response.json({ error: message }, { status });
 
 export async function POST(request: Request) {
@@ -40,15 +49,16 @@ export async function POST(request: Request) {
     const choice = String(body.color ?? "random");
     const color = choice === "w" || choice === "b" ? choice : Math.random() < 0.5 ? "w" : "b";
 
-    const { count } = await sb
+    const { count, error: countError } = await sb
       .from("online_games")
       .select("id", { count: "exact", head: true })
       .eq("created_by", user.id)
       .in("status", ["waiting", "active"]);
+    if (countError) return error(500, dbProblem(countError));
     if ((count ?? 0) >= MAX_OPEN_GAMES) return error(429, `You already have ${MAX_OPEN_GAMES} open games. Finish or cancel one first.`);
 
     const { data, error: dbError } = await sb.from("online_games").insert(newGameRow(user.id, color, tc)).select("*").single<OnlineGameRow>();
-    if (dbError || !data) return error(500, dbError?.code === "23503" ? "Your profile isn't set up yet — open your profile page once, then try again." : "Couldn't create the game.");
+    if (dbError || !data) return error(500, dbError?.code === "23503" ? "Your profile isn't set up yet — open your profile page once, then try again." : dbProblem(dbError));
     return Response.json({ game: data });
   }
 
@@ -56,7 +66,8 @@ export async function POST(request: Request) {
   const gameId = String(body.gameId ?? "");
   if (!UUID_RE.test(gameId)) return error(400, "Bad game id.");
 
-  const { data: game } = await sb.from("online_games").select("*").eq("id", gameId).maybeSingle<OnlineGameRow>();
+  const { data: game, error: loadError } = await sb.from("online_games").select("*").eq("id", gameId).maybeSingle<OnlineGameRow>();
+  if (loadError) return error(500, dbProblem(loadError));
   if (!game) return error(404, "Game not found.");
 
   const act = (action === "move" ? { type: "move", ply: Number(body.ply), move: String(body.move ?? "") } : { type: action }) as OnlineAction;

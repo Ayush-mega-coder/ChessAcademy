@@ -14,6 +14,9 @@ In Supabase open **SQL Editor → New query**, paste everything from
 It creates the `online_games` table (read-only for the website's public key) and turns on Realtime for it, so
 moves reach the other player instantly.
 
+Then run [`supabase/migrations/0005_online_grants.sql`](../supabase/migrations/0005_online_grants.sql) the same way
+(it lets the website's server write to the table — newer Supabase projects need this).
+
 Check: **Database → Publications → supabase_realtime** should list `online_games`.
 
 ## 2. Give the website's server the secret key
