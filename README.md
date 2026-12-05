@@ -144,3 +144,11 @@ headers are needed.
 Google / email sign-in, public profiles (`/u/<username>`), cloud-synced progress, game history and a leaderboard,
 powered by [Supabase](https://supabase.com). Without the two `NEXT_PUBLIC_SUPABASE_*` variables the site runs exactly as
 before, with progress kept in the browser. Setup steps: [docs/ACCOUNTS_SETUP.md](docs/ACCOUNTS_SETUP.md).
+
+## Play a friend online (optional)
+
+`/play/friend` creates a live game with a clock and an invite link (`/g/<id>`). Both boards update in real time through
+Supabase Realtime; every move is checked with chess.js on the server (`src/app/api/online/route.ts`) before it is saved,
+so the game is cheat-proof. Draw offers, resign, abort, flag on time and rematch are included, and finished games go
+into both players' history. Needs accounts plus one more SQL file and the server-only `SUPABASE_SECRET_KEY`:
+[docs/ONLINE_PLAY_SETUP.md](docs/ONLINE_PLAY_SETUP.md).
