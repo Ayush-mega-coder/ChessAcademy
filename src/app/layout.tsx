@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
+import { Logo } from "@/components/layout/Logo";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
@@ -28,10 +30,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${display.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col pb-16 font-sans lg:pb-0">
-        <Navbar />
+        {/* The menus read the current URL; Suspense lets pages with runtime URLs (e.g. /u/name) still prerender. */}
+        <Suspense
+          fallback={
+            <header className="sticky top-0 z-40 border-b border-white/5 bg-ink-900/75 backdrop-blur-xl">
+              <div className="mx-auto flex h-16 max-w-7xl items-center px-4 sm:px-6 lg:px-8">
+                <Logo />
+              </div>
+            </header>
+          }
+        >
+          <Navbar />
+        </Suspense>
         <main className="flex-1">{children}</main>
         <Footer />
-        <BottomNav />
+        <Suspense fallback={null}>
+          <BottomNav />
+        </Suspense>
       </body>
     </html>
   );

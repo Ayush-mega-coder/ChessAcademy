@@ -19,6 +19,7 @@ import { Button, LinkButton } from "@/components/ui/Button";
 import { Badge, difficultyTone } from "@/components/ui/Badge";
 import { RatingChart } from "./RatingChart";
 import { TodayPanel } from "@/components/home/TodayPanel";
+import { useAccount } from "@/lib/account/account";
 import { ENDGAMES } from "@/data/endgames";
 import { themeScores } from "@/lib/progress/selectors";
 
@@ -26,6 +27,7 @@ export function Dashboard() {
   const { progress, hydrated } = useProgress();
   const today = useToday();
   const [confirmReset, setConfirmReset] = useState(false);
+  const account = useAccount();
 
   if (!hydrated || !today) {
     return <div className="grid gap-6 md:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-32 animate-pulse rounded-2xl bg-ink-700/40" />)}</div>;
@@ -277,7 +279,11 @@ export function Dashboard() {
         <section className="glass rounded-2xl p-6">
           <h2 className="font-display text-xl font-semibold text-fog-50">Your data</h2>
           <p className="mt-2 text-sm text-fog-300">
-            Progress is stored locally in this browser. Accounts with cloud sync are planned — your data model is already ready for it.
+            {account.status === "signed-in"
+              ? `Synced to your account${account.sync === "saving" ? " (saving…)" : account.sync === "error" ? " — last save failed, it will try again on your next activity" : ""}.`
+              : account.status === "signed-out"
+                ? "Saved in this browser only. Sign in to keep it safe and use it on any device."
+                : "Progress is stored in this browser."}
           </p>
           {confirmReset ? (
             <div className="mt-4 flex gap-2">

@@ -13,6 +13,8 @@ import { ENGINE_LEVELS, getLevel, uciToMove, type EngineLevel } from "@/lib/engi
 import { useEngine } from "@/lib/engine/useEngine";
 import { useEngineGame } from "@/lib/engine/useEngineGame";
 import { progressActions } from "@/lib/progress/useProgress";
+import { accountActions, useAccount } from "@/lib/account/account";
+import Link from "next/link";
 import { useToday } from "@/lib/progress/useToday";
 import type { GameResult } from "@/lib/progress/types";
 import type { Achievement } from "@/lib/progress/achievements";
@@ -157,6 +159,7 @@ function GameView({ settings, onRematch, onNewGame }: { settings: Settings; onRe
   const { level, userColor, startFen } = settings;
   const { engineRef, status: engineStatus } = useEngine();
   const today = useToday();
+  const account = useAccount();
   const [orientation, setOrientation] = useState<"white" | "black">(userColor === "w" ? "white" : "black");
   const [resigned, setResigned] = useState(false);
   const [hint, setHint] = useState<{ fen: string; arrow: Arrow } | null>(null);
@@ -209,8 +212,16 @@ function GameView({ settings, onRematch, onNewGame }: { settings: Settings; onRe
       moves: g.history.filter((m) => m.color === userColor).length,
       date: today ?? new Date().toISOString().slice(0, 10),
     });
+    void accountActions.saveGame({
+      result,
+      userColor,
+      opponent: `Stockfish (${level.label})`,
+      startFen,
+      pgn: g.game.pgn(),
+      moveCount: g.history.length,
+    });
     queueMicrotask(() => setOutcome({ result, text, unlocked: res.unlocked }));
-  }, [finished, resigned, g.status, g.game, g.history, userColor, level.id, today]);
+  }, [finished, resigned, g.status, g.game, g.history, userColor, level.id, level.label, startFen, today]);
 
   const onMove = (input: MoveInput) => {
     const m = g.userMove(input);
@@ -328,6 +339,16 @@ function GameView({ settings, onRematch, onNewGame }: { settings: Settings; onRe
               <Button onClick={onRematch} data-testid="rematch">Rematch</Button>
               <Button variant="secondary" onClick={onNewGame}>New game</Button>
             </div>
+            {account.status === "signed-in" && account.profile && (
+              <p className="mt-3 text-xs text-fog-300">
+                Saved to <Link href={`/u/${account.profile.username}`} className="text-azure-300">your game history</Link>.
+              </p>
+            )}
+            {account.status === "signed-out" && (
+              <p className="mt-3 text-xs text-fog-300">
+                <Link href="/login?next=/play" className="text-azure-300">Sign in</Link> to keep a history of your games.
+              </p>
+            )}
             <button type="button" className="mt-3 text-sm text-fog-400 hover:text-fog-100" onClick={copyPgn}>
               {copied ? "PGN copied!" : "Copy PGN"}
             </button>

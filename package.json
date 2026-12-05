@@ -15,6 +15,7 @@
     "puzzles:build": "node scripts/build-puzzles.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "chess.js": "^1.4.0",
     "next": "16.5.0",
     "react": "19.3.1",
