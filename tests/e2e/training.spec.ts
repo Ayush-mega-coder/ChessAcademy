@@ -27,3 +27,18 @@ test("puzzle rush: start a run and end it", async ({ page }) => {
   await page.getByText("End run").click();
   await expect(page.getByTestId("rush-result")).toContainText("run over");
 });
+
+test("famous game: step through moves and guess the move", async ({ page }) => {
+  await page.goto("/games/opera-game");
+  await page.getByTestId("game-next").click();
+  await expect(page.getByTestId("game-progress")).toHaveText("1/33");
+  await page.getByTestId("guess-start").click();
+  // Morphy's first move is 1.e4.
+  await clickMove(page, "famous", "e2", "e4");
+  await expect(page.getByTestId("guess-score")).toContainText("Found 1/");
+});
+
+test("home: today's puzzle is playable", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("home-daily-container")).toBeVisible();
+});

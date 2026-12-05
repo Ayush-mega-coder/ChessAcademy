@@ -21,6 +21,9 @@ const ROUTES = [
   "/play",
   "/endgames",
   "/endgames/lucena",
+  "/games",
+  "/games/opera-game",
+  "/openings/ruy-lopez",
 ];
 
 const VIEWPORTS = [
@@ -52,11 +55,12 @@ test("homepage has the hero, CTAs and all sections", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Improve Your Chess, One Move at a Time/);
   await expect(page.getByRole("link", { name: /Start Daily Puzzle/ }).first()).toHaveAttribute("href", "/puzzles/daily");
-  await expect(page.getByRole("link", { name: /Learn Chess Openings/ })).toHaveAttribute("href", "/openings");
-  for (const text of ["Popular openings", "Daily challenge", "Learning paths", "Your progress"]) {
+  await expect(page.getByRole("main").getByRole("link", { name: /^Openings$/ })).toHaveAttribute("href", "/openings");
+  for (const text of ["Popular openings", "Famous games", "Learning paths", "Your progress"]) {
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
   }
-  await expect(page.locator("#hero-square-e2")).toBeVisible();
+  // Today's puzzle replaces the free-play hero board.
+  await expect(page.getByTestId("home-daily-container")).toBeVisible();
 });
 
 test("unknown routes show the 404 page", async ({ page }) => {
@@ -71,6 +75,6 @@ test("mobile navigation menu opens", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   await page.getByRole("button", { name: "Toggle menu" }).click();
-  await page.getByRole("link", { name: "Openings", exact: true }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Openings", exact: true }).click();
   await expect(page).toHaveURL(/\/openings$/);
 });

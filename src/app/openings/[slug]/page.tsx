@@ -7,6 +7,9 @@ import { Badge, difficultyTone } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 import { formatMoveList } from "@/lib/chess/moves";
 
+// Pages are prerendered for every known slug; reading params is expected here.
+export const instant = false;
+
 export function generateStaticParams() {
   return OPENINGS.map((o) => ({ slug: o.slug }));
 }

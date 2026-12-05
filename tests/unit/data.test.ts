@@ -52,7 +52,7 @@ describe("puzzle bank", () => {
 });
 
 describe("opening courses", () => {
-  it("includes the six required openings", () => {
+  it("includes the core openings first, then the extra courses", () => {
     expect(OPENINGS.map((o) => o.slug)).toEqual([
       "caro-kann",
       "sicilian",
@@ -60,6 +60,12 @@ describe("opening courses", () => {
       "italian",
       "queens-gambit",
       "london",
+      "ruy-lopez",
+      "scandinavian",
+      "kings-indian",
+      "english",
+      "slav",
+      "scotch",
     ]);
   });
 

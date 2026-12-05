@@ -6,6 +6,9 @@ import { ThemeTrainer } from "@/components/puzzles/ThemeTrainer";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 
+// Pages are prerendered for every known slug; reading params is expected here.
+export const instant = false;
+
 export function generateStaticParams() {
   return THEMES.map((t) => ({ theme: t.key }));
 }

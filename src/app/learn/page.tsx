@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { OPENINGS } from "@/data/openings";
 import { ENDGAMES } from "@/data/endgames";
 import { THEMES } from "@/lib/puzzles/themes";
+import { FAMOUS_GAMES } from "@/data/games";
 
 export const metadata: Metadata = {
   title: "Learn Chess",
@@ -16,13 +17,14 @@ const TOPICS = [
   { href: "/openings", icon: "book", title: "Openings", text: `${OPENINGS.length} courses with move-by-move lessons and a practice mode.` },
   { href: "/puzzles/themes", icon: "target", title: "Tactics", text: `${THEMES.length} themes, from forks to smothered mates.` },
   { href: "/endgames", icon: "crown", title: "Endgames", text: `${ENDGAMES.length} essential positions to play out against Stockfish.` },
+  { href: "/games", icon: "trophy", title: "Famous games", text: `${FAMOUS_GAMES.length} classics from Morphy to Kasparov.` },
 ];
 
 export default function LearnPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <PageHeader eyebrow="Learn" title="Pick your path" description="Follow a path, or jump straight into a topic. Everything you do counts towards your daily goal." />
-      <div className="mt-8 grid gap-3 sm:grid-cols-3">
+      <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {TOPICS.map((t) => (
           <Link key={t.href} href={t.href} className="glass group flex items-center gap-4 rounded-2xl p-4 transition hover:ring-1 hover:ring-azure-400/40">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-azure-500/15 text-azure-300">

@@ -5,6 +5,9 @@ import { ENDGAMES, getEndgame } from "@/data/endgames";
 import { EndgameTrainer } from "@/components/endgames/EndgameTrainer";
 import { Icon } from "@/components/ui/Icon";
 
+// Pages are prerendered for every known slug; reading params is expected here.
+export const instant = false;
+
 export function generateStaticParams() {
   return ENDGAMES.map((e) => ({ id: e.id }));
 }
