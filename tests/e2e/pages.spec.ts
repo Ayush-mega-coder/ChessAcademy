@@ -57,8 +57,9 @@ for (const vp of VIEWPORTS) {
 test("homepage has the hero, CTAs and all sections", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Improve Your Chess, One Move at a Time/);
-  await expect(page.getByRole("link", { name: /Start Daily Puzzle/ }).first()).toHaveAttribute("href", "/puzzles/daily");
-  await expect(page.getByRole("main").getByRole("link", { name: /^Openings$/ })).toHaveAttribute("href", "/openings");
+  await expect(page.getByRole("main").getByRole("link", { name: /^Play$/ })).toHaveAttribute("href", "/play");
+  await expect(page.getByRole("main").getByRole("link", { name: /^Tactics$/ })).toHaveAttribute("href", "/puzzles/themes");
+  await expect(page.getByText("Your next move starts here")).toHaveCount(0);
   for (const text of ["Explore", "Famous games", "Learning paths"]) {
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
   }

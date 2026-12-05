@@ -39,11 +39,11 @@ export default function HomePage() {
             </h1>
             <p className="mt-3 max-w-xl text-fog-300 sm:mt-5 sm:text-lg">Ten minutes a day. Puzzles, openings, endgames and real games.</p>
             <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-9 sm:flex sm:flex-row">
-              <LinkButton href="/puzzles/themes" size="lg">
-                <Icon name="puzzle" className="h-5 w-5" /> Tactics
+              <LinkButton href="/play" size="lg">
+                <Icon name="knight" className="h-5 w-5" /> Play
               </LinkButton>
-              <LinkButton href="/openings" size="lg" variant="secondary">
-                <Icon name="book" className="h-5 w-5" /> Openings
+              <LinkButton href="/puzzles/themes" size="lg" variant="secondary">
+                <Icon name="puzzle" className="h-5 w-5" /> Tactics
               </LinkButton>
             </div>
             <dl className="mt-12 hidden max-w-md grid-cols-3 sm:grid gap-6 border-t border-white/5 pt-8">
@@ -69,7 +69,6 @@ export default function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow="Train your way"
-          title="Four ways to get better today"
           description="Short sessions with instant feedback."
         />
         <div className="mt-8 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
@@ -144,24 +143,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-azure-700 via-azure-600 to-ink-700 p-10 text-center sm:p-16">
-          <div className="bg-grid absolute inset-0 opacity-60" aria-hidden="true" />
-          <h2 className="relative font-display text-3xl font-semibold text-white sm:text-5xl">Your next move starts here</h2>
-          <p className="relative mx-auto mt-4 max-w-xl text-azure-100/90">
-            Ten minutes a day is enough. Solve the daily puzzle, then take the next lesson in your path.
-          </p>
-          <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <LinkButton href="/puzzles/daily" size="lg" variant="secondary" className="bg-white text-ink-900 ring-0 hover:bg-azure-200 hover:text-ink-900">
-              Start Daily Puzzle
-            </LinkButton>
-            <LinkButton href="/learn" size="lg" variant="ghost" className="text-white ring-1 ring-white/30 hover:bg-white/10 hover:text-white">
-              Choose a learning path
-            </LinkButton>
-          </div>
-        </div>
-      </section>
     </>
   );
 }
