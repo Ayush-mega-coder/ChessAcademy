@@ -13,6 +13,8 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 const display = Fraunces({ variable: "--font-display-serif", subsets: ["latin"], weight: ["500", "600", "700"] });
 
 export const metadata: Metadata = {
+  // Absolute links for share previews (WhatsApp, etc.).
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://64squares.online"),
   title: {
     default: "64 Squares Chess Academy — Improve Your Chess, One Move at a Time",
     template: "%s · 64 Squares Chess Academy",
