@@ -427,7 +427,7 @@ export function GameAnalysis() {
         {playerStrip(bottom)}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 max-lg:order-4 lg:mt-3">
+        <div className="flex flex-wrap items-center gap-2 max-lg:order-3 lg:mt-3">
           <div className="flex gap-1">
             <Button variant="secondary" size="sm" onClick={() => { setRetry(null); g.toStart(); }} aria-label="First move" data-testid="restart">⏮</Button>
             <Button variant="secondary" size="sm" onClick={() => { setRetry(null); g.step(-1); }} aria-label="Previous move" data-testid="prev">◀</Button>
@@ -449,7 +449,8 @@ export function GameAnalysis() {
               g.load(START_FEN, [], {}, false);
             }}
           >
-            New board
+            <span className="sm:hidden">New</span>
+            <span className="hidden sm:inline">New board</span>
           </Button>
         </div>
       </div>
@@ -459,7 +460,7 @@ export function GameAnalysis() {
         {rv && <div className="max-lg:order-5"><ReportCard review={rv} names={names} ply={mainPly >= 0 ? mainPly : 0} onSelect={(p) => { setRetry(null); g.goTo(p); }} onNextKeyMove={nextKeyMove} /></div>}
 
         {/* Current move / status — right under the board on phones, so board and explanation fit on one screen */}
-        <div className="glass rounded-2xl p-4 max-lg:order-3 lg:p-5">
+        <div className="glass rounded-2xl p-4 max-lg:order-4 lg:p-5">
           <p className="flex flex-wrap items-baseline gap-x-2 text-xs">
             <span
               className={`font-semibold uppercase tracking-[0.18em] ${terminal ? "text-gold" : status.kind === "check" ? "text-danger" : "text-fog-400"}`}
@@ -494,18 +495,16 @@ export function GameAnalysis() {
                   Win chance {Math.round(reviewed.winBefore)}% → {Math.round(reviewed.winAfter)}% · accuracy {reviewed.accuracy.toFixed(0)}
                 </span>
               </p>
-              <div className="flex flex-wrap gap-2 pt-1">
-                {coach.showBest && (
-                  <Button size="sm" variant="secondary" onClick={() => playBestLine(reviewed.index)}>Show best line</Button>
-                )}
-                {RETRYABLE.has(reviewed.cls) && (
-                  <Button size="sm" onClick={() => startRetry(reviewed.index)} data-testid="retry">Retry</Button>
-                )}
-                <span className="ml-auto flex gap-1">
-                  <Button size="sm" variant="secondary" onClick={() => g.step(-1)} aria-label="Previous move">◀</Button>
-                  <Button size="sm" variant="secondary" onClick={() => g.step(1)} disabled={mainPly >= g.main.length} aria-label="Next move">▶</Button>
-                </span>
-              </div>
+              {(coach.showBest || RETRYABLE.has(reviewed.cls)) && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {coach.showBest && (
+                    <Button size="sm" variant="secondary" onClick={() => playBestLine(reviewed.index)}>Show best line</Button>
+                  )}
+                  {RETRYABLE.has(reviewed.cls) && (
+                    <Button size="sm" onClick={() => startRetry(reviewed.index)} data-testid="retry">Retry</Button>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
