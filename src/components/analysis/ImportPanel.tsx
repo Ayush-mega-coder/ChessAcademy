@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { useProgress } from "@/lib/progress/useProgress";
 import { Button } from "@/components/ui/Button";
 import { describeGame, fetchChessComGames, fetchLichessGames, parseGame, splitPgn, type OnlineGame, type ParsedGame } from "@/lib/analysis/pgn";
 
@@ -14,20 +15,29 @@ export function ImportPanel({
   pgn,
   onLoadGame,
   onLoadFen,
+  children,
 }: {
   fen: string;
   pgn: string;
   onLoadGame: (game: ParsedGame) => void;
   onLoadFen: (fen: string) => string | null;
+  /** Shown under the loaded game (the "Analyse game" controls). */
+  children?: ReactNode;
 }) {
+  const { progress, hydrated } = useProgress();
+  const linked = hydrated ? progress.linked : null;
   const [tab, setTab] = useState<"pgn" | "online" | "fen">("pgn");
   const [pgnInput, setPgnInput] = useState("");
   const [fenInput, setFenInput] = useState("");
   const [games, setGames] = useState<{ pgn: string; label: string }[]>([]);
   const [message, setMessage] = useState<Msg>(null);
   const [copied, setCopied] = useState<string | null>(null);
-  const [site, setSite] = useState<"chesscom" | "lichess">("chesscom");
-  const [username, setUsername] = useState("");
+  const [chosenSite, setSite] = useState<"chesscom" | "lichess" | null>(null);
+  // Default to the player's linked Chess.com / Lichess account (Settings → Chess Elo).
+  const site = chosenSite ?? (linked && !linked.chesscom && linked.lichess ? "lichess" : "chesscom");
+  const [typedName, setUsername] = useState<string | null>(null);
+  const username = typedName ?? linked?.[site] ?? "";
+  const [selected, setSelected] = useState<number | null>(null);
   const [online, setOnline] = useState<{ loading: boolean; games: OnlineGame[]; error: string | null }>({ loading: false, games: [], error: null });
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -73,6 +83,7 @@ export function ImportPanel({
   const fetchGames = async () => {
     if (!username.trim()) return;
     setOnline({ loading: true, games: [], error: null });
+    setSelected(null);
     try {
       const list = site === "chesscom" ? await fetchChessComGames(username) : await fetchLichessGames(username);
       setOnline({ loading: false, games: list, error: list.length ? null : "No standard games found for this player." });
@@ -193,8 +204,15 @@ export function ImportPanel({
               <li key={i}>
                 <button
                   type="button"
-                  onClick={() => loadText(g.pgn)}
-                  className="w-full rounded-lg bg-ink-900/50 px-3 py-2 text-left text-xs ring-1 ring-white/5 transition hover:bg-ink-700/70 hover:ring-azure-400/30"
+                  onClick={() => {
+                    setSelected(i);
+                    loadText(g.pgn);
+                  }}
+                  aria-pressed={selected === i}
+                  data-testid="online-game"
+                  className={`w-full rounded-lg px-3 py-2 text-left text-xs ring-1 transition ${
+                    selected === i ? "bg-azure-500/20 ring-azure-400/60" : "bg-ink-900/50 ring-white/5 hover:bg-ink-700/70 hover:ring-azure-400/30"
+                  }`}
                 >
                   <span className="flex justify-between gap-2 text-fog-100">
                     <span className="truncate">
@@ -242,6 +260,7 @@ export function ImportPanel({
           {message.text}
         </p>
       )}
+      {children}
     </div>
   );
 }

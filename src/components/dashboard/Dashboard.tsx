@@ -18,6 +18,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Badge, difficultyTone } from "@/components/ui/Badge";
 import { RatingChart } from "./RatingChart";
+import { displayElo } from "@/lib/rating/elo";
 import { TodayPanel } from "@/components/home/TodayPanel";
 import { useAccount } from "@/lib/account/account";
 import { ENDGAMES } from "@/data/endgames";
@@ -36,6 +37,7 @@ export function Dashboard() {
   const streak = currentStreak(progress, today);
   const best = Math.max(progress.stats.bestStreak, streak);
   const ratingChange = progress.puzzleRating - DEFAULT_RATING;
+  const elo = displayElo(progress);
   const totalLessons = OPENINGS.reduce((n, o) => n + o.lessons.length, 0);
   const lessonsDone = OPENINGS.reduce((n, o) => n + lessonsCompleted(progress, o.slug, o.lessons.map((l) => l.id)), 0);
   const uniqueSolved = Object.values(progress.puzzles).filter((p) => p.solved).length;
@@ -50,7 +52,7 @@ export function Dashboard() {
     .filter((r) => r.puzzle);
 
   const stats = [
-    { label: "Puzzle rating", value: progress.puzzleRating, sub: `${ratingChange >= 0 ? "+" : ""}${ratingChange} since start`, icon: "crown", tone: "text-azure-300" },
+    { label: "Chess Elo", value: elo.value, sub: elo.source === "Games here" ? "From games here · link Chess.com in Settings" : elo.source, icon: "crown", tone: "text-azure-300" },
     { label: "Current streak", value: `${streak} day${streak === 1 ? "" : "s"}`, sub: `Best: ${best}`, icon: "flame", tone: "text-gold" },
     { label: "Puzzles solved", value: uniqueSolved, sub: `${puzzleAccuracy(progress)}% clean-solve accuracy`, icon: "puzzle", tone: "text-success" },
     { label: "Lessons completed", value: `${lessonsDone}/${totalLessons}`, sub: `${OPENINGS.length} courses`, icon: "book", tone: "text-azure-200" },
@@ -152,8 +154,13 @@ export function Dashboard() {
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <section className="glass rounded-2xl p-6">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl font-semibold text-fog-50">Puzzle rating</h2>
-            <span className="text-xs text-fog-400">{progress.ratingHistory.length} rated attempts</span>
+            <h2 className="font-display text-xl font-semibold text-fog-50">
+              Puzzle rating <span className="tabular-nums text-azure-300">{progress.puzzleRating}</span>
+            </h2>
+            <span className="text-xs text-fog-400">
+              {ratingChange >= 0 ? "+" : ""}
+              {ratingChange} · {progress.ratingHistory.length} rated attempts
+            </span>
           </div>
           <div className="mt-4">
             <RatingChart history={progress.ratingHistory} />

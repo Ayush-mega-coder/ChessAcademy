@@ -9,6 +9,7 @@ import { getSnapshot as getProgress, setProgressRepository } from "@/lib/progres
 import { createDefaultProgress, type ProgressData } from "@/lib/progress/types";
 import { currentStreak } from "@/lib/progress/selectors";
 import { todayKey } from "@/lib/progress/dates";
+import { displayElo } from "@/lib/rating/elo";
 
 export interface AccountState {
   /** "loading" until Supabase has told us whether someone is signed in. */
@@ -69,14 +70,26 @@ class CloudProgressRepository implements ProgressRepository {
       games_played: d.stats.gamesPlayed,
       games_won: d.stats.gamesWon,
       current_streak: currentStreak(d, todayKey()),
+      elo: displayElo(d).value,
     };
-    const { error } = await sb.from("profiles").update(row).eq("id", this.userId);
+    let { error } = await sb.from("profiles").update(row).eq("id", this.userId);
+    if (error && isMissingColumn(error)) {
+      // Database not upgraded yet (supabase/migrations/0005_elo.sql): save everything else.
+      const { elo: _skip, ...rest } = row;
+      void _skip;
+      ({ error } = await sb.from("profiles").update(rest).eq("id", this.userId));
+    }
     set({ sync: error ? "error" : "idle" });
     if (!error && state.profile) set({ profile: { ...state.profile, puzzle_rating: row.puzzle_rating, rush_best: row.rush_best } });
   }
 }
 
 let cloudRepo: CloudProgressRepository | null = null;
+
+/** Postgres / PostgREST errors for a column the database doesn't have yet. */
+export function isMissingColumn(error: { code?: string; message?: string }) {
+  return error.code === "42703" || error.code === "PGRST204" || /column .* does not exist|could not find the .* column/i.test(error.message ?? "");
+}
 
 function newProfileRow(session: Session) {
   const meta = (session.user.user_metadata ?? {}) as Record<string, string | undefined>;
@@ -149,10 +162,86 @@ export function startAccount() {
   started = true;
   const sb = supabase();
   if (!sb) return;
-  sb.auth.onAuthStateChange((_event, session) => {
+  sb.auth.onAuthStateChange((event, session) => {
     // Supabase recommends not awaiting other calls inside this callback.
-    setTimeout(() => void onSession(session), 0);
+    setTimeout(() => void onAuthEvent(event, session), 0);
   });
+  const wake = () => {
+    if (recovering && document.visibilityState === "visible") void recover();
+  };
+  window.addEventListener("online", wake);
+  document.addEventListener("visibilitychange", wake);
+}
+
+/**
+ * True when this browser still holds a saved sign-in. Supabase keeps it under
+ * `sb-<project>-auth-token` and only deletes it on sign-out or a dead refresh token.
+ */
+export function hasStoredSession(storage: Pick<Storage, "length" | "key" | "getItem"> = window.localStorage): boolean {
+  try {
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i);
+      if (k && /^sb-.+-auth-token$/.test(k) && storage.getItem(k)) return true;
+    }
+  } catch {
+    // Storage blocked: nothing to recover.
+  }
+  return false;
+}
+
+let recovering = false;
+let recoverTimer: ReturnType<typeof setTimeout> | null = null;
+const RETRY_DELAYS = [1500, 4000, 10000, 30000];
+
+async function onAuthEvent(event: string, session: Session | null) {
+  // When the site is reopened after the access token expired (about an hour), Supabase refreshes it first.
+  // If that request fails for a moment (phone just woke up, flaky network), it reports "no session" while
+  // keeping the saved sign-in. Showing the player as signed out then is wrong: retry instead.
+  if (!session && event !== "SIGNED_OUT" && hasStoredSession()) {
+    startRecovery();
+    return;
+  }
+  stopRecovery();
+  await onSession(session);
+}
+
+function startRecovery() {
+  if (recovering) return;
+  recovering = true;
+  void recover(0);
+}
+
+function stopRecovery() {
+  recovering = false;
+  if (recoverTimer) clearTimeout(recoverTimer);
+  recoverTimer = null;
+}
+
+async function recover(attempt = 0) {
+  const sb = supabase();
+  if (!sb || !recovering) return;
+  if (recoverTimer) clearTimeout(recoverTimer);
+  recoverTimer = null;
+  const { data } = await sb.auth.getSession();
+  if (!recovering) return;
+  if (data.session) {
+    stopRecovery();
+    await onSession(data.session);
+    return;
+  }
+  if (!hasStoredSession()) {
+    // Supabase dropped the saved sign-in (refresh token revoked or expired): genuinely signed out.
+    stopRecovery();
+    await onSession(null);
+    return;
+  }
+  if (attempt >= RETRY_DELAYS.length) {
+    // Still offline: show signed-out for now, but keep the saved sign-in. It comes back on
+    // reconnect or when the tab is shown again (see startAccount), or on Supabase's own next refresh.
+    if (state.status === "loading") set({ status: "signed-out" });
+    return;
+  }
+  recoverTimer = setTimeout(() => void recover(attempt + 1), RETRY_DELAYS[attempt]);
 }
 
 function subscribe(l: () => void) {

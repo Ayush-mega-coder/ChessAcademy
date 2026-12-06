@@ -1,4 +1,5 @@
 import { PROVISIONAL_GAMES, PROVISIONAL_K, K_FACTOR, updateRating } from "@/lib/puzzles/rating";
+import { DEFAULT_ELO, LEVEL_ELO, nextElo } from "@/lib/rating/elo";
 import { unlockAchievements, type Achievement } from "./achievements";
 import { currentStreak } from "./selectors";
 import { type GameResult, type LessonRecord, type ProgressData, type RushMode } from "./types";
@@ -42,6 +43,10 @@ export interface GameResultInput {
   color: "w" | "b";
   moves: number;
   date: string;
+  /** Opponent's Elo; defaults to the computer level's strength. */
+  opponentRating?: number;
+  /** Online game id: a game already recorded is ignored. */
+  gameId?: string;
 }
 
 export interface LessonResultInput {
@@ -191,9 +196,15 @@ export function applyEndgameResult(prev: ProgressData, input: EndgameResultInput
 }
 
 export function applyGameResult(prev: ProgressData, input: GameResultInput): ReducerResult {
+  if (input.gameId && prev.games.some((g) => g.gameId === input.gameId)) return { data: prev, unlocked: [], ratingDelta: 0 };
+  const opponent = input.opponentRating ?? LEVEL_ELO[input.level] ?? DEFAULT_ELO;
+  // Games abandoned in the first few moves don't change the Elo.
+  const rated = input.moves >= 2 || input.result !== "draw";
+  const record = { date: input.date, result: input.result, level: input.level, color: input.color, moves: input.moves, ...(input.gameId ? { gameId: input.gameId } : {}) };
   const data: ProgressData = {
     ...prev,
-    games: [...prev.games, { date: input.date, result: input.result, level: input.level, color: input.color, moves: input.moves }].slice(-GAME_LIMIT),
+    gameRating: rated ? nextElo(prev.gameRating, opponent, input.result, prev.stats.gamesPlayed) : prev.gameRating,
+    games: [...prev.games, record].slice(-GAME_LIMIT),
     stats: {
       ...prev.stats,
       gamesPlayed: prev.stats.gamesPlayed + 1,

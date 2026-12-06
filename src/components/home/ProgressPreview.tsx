@@ -6,6 +6,7 @@ import { useToday } from "@/lib/progress/useToday";
 import { currentStreak, lastWeek, puzzleAccuracy } from "@/lib/progress/selectors";
 import { ACHIEVEMENTS } from "@/lib/progress/achievements";
 import { Icon } from "@/components/ui/Icon";
+import { displayElo } from "@/lib/rating/elo";
 
 export function ProgressPreview() {
   const { progress, hydrated } = useProgress();
@@ -17,7 +18,7 @@ export function ProgressPreview() {
 
   const stats = [
     { label: "Day streak", value: streak, icon: "flame", tone: "text-gold" },
-    { label: "Puzzle rating", value: progress.puzzleRating, icon: "crown", tone: "text-azure-300" },
+    { label: "Chess Elo", value: displayElo(progress).value, icon: "crown", tone: "text-azure-300" },
     { label: "Puzzles solved", value: progress.stats.puzzlesSolved, icon: "puzzle", tone: "text-success" },
     { label: "Accuracy", value: `${puzzleAccuracy(progress)}%`, icon: "target", tone: "text-azure-200" },
   ];

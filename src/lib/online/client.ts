@@ -10,6 +10,8 @@ export interface PlayerInfo {
   display_name: string | null;
   avatar_url: string | null;
   puzzle_rating: number;
+  /** Chess Elo (null until the database has migration 0005). */
+  elo?: number | null;
 }
 
 /** Calls the /api/online route as the signed-in player. */
@@ -123,14 +125,13 @@ export function useOnlineGame(id: string) {
     const ids = [whiteId, blackId].filter((x): x is string => Boolean(x));
     if (!sb || !ids.length) return;
     let cancelled = false;
-    void sb
-      .from("profiles")
-      .select("id, username, display_name, avatar_url, puzzle_rating")
-      .in("id", ids)
-      .then(({ data }) => {
-        if (cancelled || !data) return;
-        setPlayers((p) => ({ ...p, ...Object.fromEntries((data as PlayerInfo[]).map((r) => [r.id, r])) }));
-      });
+    void (async () => {
+      const cols = "id, username, display_name, avatar_url, puzzle_rating";
+      const withElo = await sb.from("profiles").select(`${cols}, elo`).in("id", ids);
+      const data = (withElo.error ? (await sb.from("profiles").select(cols).in("id", ids)).data : withElo.data) as PlayerInfo[] | null;
+      if (cancelled || !data) return;
+      setPlayers((p) => ({ ...p, ...Object.fromEntries(data.map((r) => [r.id, r])) }));
+    })();
     return () => {
       cancelled = true;
     };

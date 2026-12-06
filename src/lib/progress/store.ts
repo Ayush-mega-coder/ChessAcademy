@@ -97,6 +97,13 @@ export const progressActions = {
   recordGame(input: GameResultInput): ReducerResult {
     return commit(applyGameResult(getSnapshot().progress, input));
   },
+  /** Links (or unlinks, with null) a Chess.com / Lichess account and stores its latest rating. */
+  setLinked(linked: ProgressData["linked"]) {
+    const progress = { ...getSnapshot().progress, linked };
+    snapshot = { progress, hydrated: true };
+    repo().save(progress);
+    emit();
+  },
   reset() {
     repo().clear();
     snapshot = { progress: createDefaultProgress(), hydrated: true };

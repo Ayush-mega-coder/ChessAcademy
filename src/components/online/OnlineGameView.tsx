@@ -13,6 +13,9 @@ import { useAccount } from "@/lib/account/account";
 import { tryMove, toUci, type MoveInput } from "@/lib/chess/moves";
 import { callOnline, useOnlineGame, type PlayerInfo } from "@/lib/online/client";
 import { playSound } from "@/lib/sound/sounds";
+import { progressActions } from "@/lib/progress/useProgress";
+import { todayKey } from "@/lib/progress/dates";
+import { DEFAULT_ELO } from "@/lib/rating/elo";
 import {
   buildGame,
   clockState,
@@ -220,6 +223,7 @@ function LiveGame({ game, players, offset, connected, userId, accountLoading, on
           ) : (
             <span className="truncate text-fog-400">{pid ? "Player" : "Waiting for opponent…"}</span>
           )}
+          {p?.elo != null && <span className="font-mono text-xs text-fog-400">{p.elo}</span>}
           {pid && pid === userId && <span className="text-xs text-fog-400">(you)</span>}
           {active && game.draw_offer === color && <span className="rounded-md bg-gold/15 px-1.5 py-0.5 text-xs text-gold">offers a draw</span>}
         </span>
@@ -250,6 +254,23 @@ function LiveGame({ game, players, offset, connected, userId, accountLoading, on
   } else statusText = describeEnd(game);
 
   const myResult = game.status === "finished" && me && game.result ? (game.result === "1/2-1/2" ? "draw" : (game.result === "1-0") === (me === "w") ? "win" : "loss") : null;
+
+  // Rate the finished game once (Elo). Only recent games, so opening an old game doesn't change the rating.
+  const opponentId = me === "w" ? game.black_id : me === "b" ? game.white_id : null;
+  const opponentLoaded = Boolean(opponentId && players[opponentId]);
+  const opponentElo = opponentId ? players[opponentId]?.elo : undefined;
+  useEffect(() => {
+    if (!myResult || !me || !opponentLoaded || Date.now() - Date.parse(game.updated_at) > 24 * 3600_000) return;
+    progressActions.recordGame({
+      result: myResult,
+      level: "online",
+      color: me,
+      moves: Math.ceil(game.moves.length / 2),
+      date: todayKey(),
+      opponentRating: opponentElo ?? DEFAULT_ELO,
+      gameId: game.id,
+    });
+  }, [myResult, me, opponentLoaded, game.id, game.updated_at, game.moves.length, opponentElo]);
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
