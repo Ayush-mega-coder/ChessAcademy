@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_ELO, displayElo, nextElo, parseChessComStats, parseLichessUser } from "@/lib/rating/elo";
+import { DEFAULT_ELO, displayElo, headline, nextElo, parseChessComStats, parseLichessUser } from "@/lib/rating/elo";
 import { applyGameResult } from "@/lib/progress/reducers";
 import { mergeProgress } from "@/lib/progress/merge";
 import { createDefaultProgress, normalizeProgress } from "@/lib/progress/types";
@@ -40,25 +40,29 @@ describe("linked rating", () => {
   it("shows the linked rating, else the Elo from games here", () => {
     const p = createDefaultProgress();
     expect(displayElo(p)).toEqual({ value: DEFAULT_ELO, source: "Games here" });
-    const linked = { ...p, linked: { chesscom: "Spunkey12", lichess: null, rating: { value: 798, site: "chesscom" as const, timeClass: "blitz", fetchedAt: "x" } } };
+    const linked = { ...p, linked: { chesscom: "Spunkey12", lichess: null, rating: { value: 798, site: "chesscom" as const, timeClass: "blitz", ratings: { blitz: 798 }, fetchedAt: "x" } } };
     expect(displayElo(linked)).toEqual({ value: 798, source: "Chess.com blitz" });
     // Unlinked site: the stale rating is ignored.
     expect(displayElo({ ...linked, linked: { ...linked.linked, chesscom: null } }).value).toBe(DEFAULT_ELO);
   });
 
-  it("picks the most-played time control", () => {
-    expect(
-      parseChessComStats({
-        chess_rapid: { last: { rating: 950 }, record: { win: 3, loss: 2, draw: 0 } },
-        chess_blitz: { last: { rating: 805 }, record: { win: 200, loss: 190, draw: 10 } },
-      }),
-    ).toEqual({ timeClass: "blitz", rating: 805, games: 400 });
-    expect(parseLichessUser({ perfs: { blitz: { rating: 1500, games: 10 }, rapid: { rating: 1600, games: 50 }, puzzle: { rating: 2000, games: 900 } } })).toEqual({
-      timeClass: "rapid",
-      rating: 1600,
-      games: 50,
+  it("reads rapid, blitz and bullet and shows rapid first", () => {
+    const cc = parseChessComStats({
+      chess_rapid: { last: { rating: 950 } },
+      chess_blitz: { last: { rating: 805 } },
+      chess_bullet: { last: { rating: 700 } },
+      chess_daily: { last: { rating: 1400 } },
     });
-    expect(parseChessComStats({})).toBeNull();
+    expect(cc).toEqual({ rapid: 950, blitz: 805, bullet: 700 });
+    expect(headline(cc)).toEqual({ value: 950, timeClass: "rapid" });
+    expect(headline({ blitz: 805 })).toEqual({ value: 805, timeClass: "blitz" });
+    expect(headline({})).toBeNull();
+    expect(parseLichessUser({ perfs: { blitz: { rating: 1500, games: 10 }, rapid: { rating: 1600, games: 0 }, puzzle: { rating: 2000, games: 900 } } })).toEqual({ blitz: 1500 });
+  });
+
+  it("old saved ratings without the per-time-control list still load", () => {
+    const p = normalizeProgress({ linked: { chesscom: "a", rating: { value: 800, site: "chesscom", timeClass: "blitz", fetchedAt: "x" } } });
+    expect(p.linked.rating?.ratings).toEqual({ blitz: 800 });
   });
 
   it("merge keeps the account's link and the Elo of the copy with more games", () => {

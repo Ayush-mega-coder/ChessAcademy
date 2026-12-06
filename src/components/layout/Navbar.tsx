@@ -50,7 +50,7 @@ const MENU: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/board", label: "Analysis board" },
     ],
   },
-  { title: "You", links: [{ href: "/dashboard", label: "My progress" }, { href: "/settings", label: "Settings · link Chess.com" }] },
+  { title: "You", links: [{ href: "/dashboard", label: "My progress" }] },
 ];
 
 function isActive(pathname: string, href: string, match?: string[]) {
@@ -68,9 +68,9 @@ export function Navbar() {
   const account = useAccount();
   const menu =
     account.status === "signed-in" && account.profile
-      ? [...MENU, { title: "Account", links: [{ href: `/u/${account.profile.username}`, label: "My profile" }, { href: "/leaderboard", label: "Leaderboard" }] }]
+      ? [...MENU, { title: "Account", links: [{ href: `/u/${account.profile.username}`, label: "My profile" }, { href: "/leaderboard", label: "Leaderboard" }, { href: "/settings", label: "Settings" }] }]
       : account.status === "signed-out"
-        ? [...MENU, { title: "Account", links: [{ href: "/login", label: "Sign in" }, { href: "/leaderboard", label: "Leaderboard" }] }]
+        ? [...MENU, { title: "Account", links: [{ href: "/login", label: "Sign in" }, { href: "/leaderboard", label: "Leaderboard" }, { href: "/settings", label: "Settings" }] }]
         : MENU;
 
   return (
