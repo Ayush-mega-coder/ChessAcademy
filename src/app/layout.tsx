@@ -5,6 +5,7 @@ import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { BottomNav } from "@/components/layout/BottomNav";
+import { InAppBrowserNotice } from "@/components/layout/InAppBrowserNotice";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           <Navbar />
         </Suspense>
+        <InAppBrowserNotice />
         <main className="flex-1">{children}</main>
         <Footer />
         <Suspense fallback={null}>
