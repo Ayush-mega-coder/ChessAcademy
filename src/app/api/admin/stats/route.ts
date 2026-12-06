@@ -1,0 +1,56 @@
+import { adminClient } from "@/lib/online/server";
+import { ADMIN_TZ, buildUserStats, isAdminEmail, type AdminStats, type AuthUserLite, type ProfileLite, type SiteStats } from "@/lib/stats/admin";
+
+/** Dashboard numbers for the site owner. Anyone else gets a plain 404. */
+export async function GET(request: Request) {
+  const notFound = () => new Response("Not found", { status: 404 });
+  const sb = adminClient();
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!sb || !token) return notFound();
+  const { data: auth } = await sb.auth.getUser(token);
+  if (!isAdminEmail(auth?.user?.email)) return notFound();
+
+  const url = new URL(request.url);
+  // Quick "am I the admin?" check, used to show the Admin link in the menu.
+  if (url.searchParams.has("check")) return new Response(null, { status: 204 });
+  const days = [7, 30, 90].includes(Number(url.searchParams.get("days"))) ? Number(url.searchParams.get("days")) : 30;
+  const tz = process.env.ADMIN_TIMEZONE || ADMIN_TZ;
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const notes: string[] = [];
+
+  // Every account (Supabase lists them 1000 at a time).
+  const users: AuthUserLite[] = [];
+  for (let page = 1; page <= 50; page++) {
+    const { data, error } = await sb.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) {
+      notes.push(`Couldn't list accounts: ${error.message}`);
+      break;
+    }
+    for (const u of data.users) {
+      users.push({ id: u.id, email: u.email, created_at: u.created_at, last_sign_in_at: u.last_sign_in_at, provider: u.app_metadata?.provider ?? null });
+    }
+    if (data.users.length < 1000) break;
+  }
+
+  const cols = "id, username, display_name, avatar_url, games_played, current_streak, updated_at, solved:progress->stats->puzzlesSolved";
+  const withElo = await sb.from("profiles").select(`${cols}, elo`).limit(50_000);
+  const profiles = withElo.error ? await sb.from("profiles").select(cols).limit(50_000) : withElo;
+  if (profiles.error) notes.push(`Couldn't read profiles: ${profiles.error.message}`);
+
+  const games = await sb.from("games").select("played_at").gte("played_at", since).limit(100_000);
+  if (games.error) notes.push(`Couldn't read games: ${games.error.message}`);
+
+  let site: SiteStats | null = null;
+  const visits = await sb.rpc("admin_site_stats", { days, tz });
+  if (visits.error) notes.push("Visit tracking isn't set up yet: run supabase/migrations/0006_site_stats.sql in Supabase.");
+  else site = visits.data as SiteStats;
+
+  const body: AdminStats = {
+    days,
+    generatedAt: new Date().toISOString(),
+    users: buildUserStats(users, ((profiles.data ?? []) as unknown as ProfileLite[]).map((p) => ({ ...p, solved: Number(p.solved ?? 0) || 0 })), ((games.data ?? []) as { played_at: string }[]).map((g) => g.played_at), { days, tz }),
+    site,
+    notes,
+  };
+  return Response.json(body, { headers: { "cache-control": "no-store" } });
+}

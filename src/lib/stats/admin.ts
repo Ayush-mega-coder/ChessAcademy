@@ -1,0 +1,167 @@
+/** Numbers for the /admin dashboard, worked out from Supabase rows (pure, so it can be tested). */
+
+export const ADMIN_TZ = "Asia/Kolkata";
+
+export interface AuthUserLite {
+  id: string;
+  email?: string | null;
+  created_at: string;
+  last_sign_in_at?: string | null;
+  provider?: string | null;
+}
+
+export interface ProfileLite {
+  id: string;
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  games_played: number | null;
+  current_streak: number | null;
+  updated_at: string | null;
+  solved: number | null;
+  elo?: number | null;
+}
+
+export interface Person {
+  id: string;
+  name: string;
+  username: string | null;
+  email: string | null;
+  avatar: string | null;
+  at: string | null;
+  provider?: string | null;
+}
+
+export interface UserStats {
+  players: number;
+  newToday: number;
+  newInRange: number;
+  signedIn: { day: number; week: number; month: number };
+  activeInRange: number;
+  gamesInRange: number;
+  puzzlesSolved: number;
+  signupsDaily: { day: string; value: number }[];
+  gamesDaily: { day: string; value: number }[];
+  recentSignups: Person[];
+  recentLogins: Person[];
+  topPlayers: (Person & { solved: number; games: number; streak: number; elo: number | null })[];
+}
+
+/** YYYY-MM-DD for a moment in the given time zone. */
+export function dayKey(iso: string | Date, tz = ADMIN_TZ): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+}
+
+/** The last `days` day keys, oldest first, ending today. */
+export function lastDays(days: number, now = new Date(), tz = ADMIN_TZ): string[] {
+  const out: string[] = [];
+  for (let i = days - 1; i >= 0; i--) out.push(dayKey(new Date(now.getTime() - i * 86_400_000), tz));
+  return [...new Set(out)];
+}
+
+function countByDay(dates: string[], keys: string[], tz: string) {
+  const counts = new Map(keys.map((k) => [k, 0]));
+  for (const d of dates) {
+    const k = dayKey(d, tz);
+    if (counts.has(k)) counts.set(k, counts.get(k)! + 1);
+  }
+  return keys.map((day) => ({ day, value: counts.get(day)! }));
+}
+
+export function buildUserStats(
+  users: AuthUserLite[],
+  profiles: ProfileLite[],
+  gameDates: string[],
+  { days, now = new Date(), tz = ADMIN_TZ }: { days: number; now?: Date; tz?: string },
+): UserStats {
+  const since = now.getTime() - days * 86_400_000;
+  const within = (iso: string | null | undefined, ms: number) => Boolean(iso) && now.getTime() - Date.parse(iso!) <= ms;
+  const keys = lastDays(days, now, tz);
+  const today = dayKey(now, tz);
+  const byId = new Map(profiles.map((p) => [p.id, p]));
+
+  const person = (u: AuthUserLite, at: string | null | undefined): Person => {
+    const p = byId.get(u.id);
+    return {
+      id: u.id,
+      name: p?.display_name || p?.username || u.email?.split("@")[0] || "Player",
+      username: p?.username ?? null,
+      email: u.email ?? null,
+      avatar: p?.avatar_url ?? null,
+      at: at ?? null,
+      provider: u.provider ?? null,
+    };
+  };
+
+  return {
+    players: users.length,
+    newToday: users.filter((u) => dayKey(u.created_at, tz) === today).length,
+    newInRange: users.filter((u) => Date.parse(u.created_at) >= since).length,
+    signedIn: {
+      day: users.filter((u) => within(u.last_sign_in_at, 86_400_000)).length,
+      week: users.filter((u) => within(u.last_sign_in_at, 7 * 86_400_000)).length,
+      month: users.filter((u) => within(u.last_sign_in_at, 30 * 86_400_000)).length,
+    },
+    activeInRange: profiles.filter((p) => p.updated_at && Date.parse(p.updated_at) >= since).length,
+    gamesInRange: gameDates.filter((d) => Date.parse(d) >= since).length,
+    puzzlesSolved: profiles.reduce((n, p) => n + (p.solved ?? 0), 0),
+    signupsDaily: countByDay(users.map((u) => u.created_at), keys, tz),
+    gamesDaily: countByDay(gameDates, keys, tz),
+    recentSignups: [...users].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 10).map((u) => person(u, u.created_at)),
+    recentLogins: users
+      .filter((u) => u.last_sign_in_at)
+      .sort((a, b) => b.last_sign_in_at!.localeCompare(a.last_sign_in_at!))
+      .slice(0, 10)
+      .map((u) => person(u, u.last_sign_in_at)),
+    topPlayers: profiles
+      .map((p) => ({ p, score: (p.solved ?? 0) + 3 * (p.games_played ?? 0) }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 10)
+      .map(({ p }) => ({
+        id: p.id,
+        name: p.display_name || p.username,
+        username: p.username,
+        email: users.find((u) => u.id === p.id)?.email ?? null,
+        avatar: p.avatar_url,
+        at: p.updated_at,
+        solved: p.solved ?? 0,
+        games: p.games_played ?? 0,
+        streak: p.current_streak ?? 0,
+        elo: p.elo ?? null,
+      })),
+  };
+}
+
+/** Comma-separated list from ADMIN_EMAILS. */
+export function isAdminEmail(email: string | null | undefined, list = process.env.ADMIN_EMAILS ?? ""): boolean {
+  if (!email) return false;
+  const admins = list
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return admins.includes(email.trim().toLowerCase());
+}
+
+export interface SiteStats {
+  visits: number;
+  visitors: number;
+  pageViews: number;
+  avgSeconds: number;
+  totalHours: number;
+  visitorsToday: number;
+  onlineNow: number;
+  daily: { day: string; visits: number; visitors: number }[];
+  topPages: { path: string; views: number; visitors: number }[];
+  devices: { device: string; visits: number }[];
+  referrers: { referrer: string; visits: number }[];
+}
+
+export interface AdminStats {
+  days: number;
+  generatedAt: string;
+  users: UserStats;
+  /** null until migration 0006 has been run. */
+  site: SiteStats | null;
+  notes: string[];
+}
