@@ -20,11 +20,18 @@ export function nextElo(rating: number, opponent: number, result: GameResult, ga
 
 export type EloSite = "chesscom" | "lichess";
 
+export type TimeClass = "rapid" | "blitz" | "bullet";
+export const TIME_CLASSES: TimeClass[] = ["rapid", "blitz", "bullet"];
+export type SiteRatings = Partial<Record<TimeClass, number>>;
+
 export interface LinkedRating {
+  /** The rating shown as the player's Elo: rapid, else blitz, else bullet. */
   value: number;
   site: EloSite;
-  /** "blitz", "rapid", … — the time control the player plays most. */
+  /** Which time control `value` is. */
   timeClass: string;
+  /** All of the player's ratings on that site. */
+  ratings: SiteRatings;
   fetchedAt: string;
 }
 
@@ -45,35 +52,33 @@ export function displayElo(p: Pick<ProgressData, "gameRating" | "linked">): Disp
   return { value: p.gameRating, source: "Games here" };
 }
 
-type Perf = { timeClass: string; rating: number; games: number };
-
-/** Picks the time control the player has played most (ties: the higher rating). */
-function pick(perfs: Perf[]): Perf | null {
-  const valid = perfs.filter((p) => Number.isFinite(p.rating) && p.rating > 0);
-  if (!valid.length) return null;
-  return valid.sort((a, b) => b.games - a.games || b.rating - a.rating)[0];
-}
-
-export function parseChessComStats(json: unknown): Perf | null {
-  const s = (json ?? {}) as Record<string, { last?: { rating?: number }; record?: { win?: number; loss?: number; draw?: number } } | undefined>;
-  const perfs: Perf[] = [];
-  for (const tc of ["bullet", "blitz", "rapid", "daily"]) {
-    const v = s[`chess_${tc}`];
-    if (!v?.last?.rating) continue;
-    const r = v.record ?? {};
-    perfs.push({ timeClass: tc, rating: v.last.rating, games: (r.win ?? 0) + (r.loss ?? 0) + (r.draw ?? 0) });
+/** Rapid first (what the site shows), then blitz, then bullet. */
+export function headline(ratings: SiteRatings): { value: number; timeClass: TimeClass } | null {
+  for (const tc of TIME_CLASSES) {
+    const v = ratings[tc];
+    if (typeof v === "number" && v > 0) return { value: v, timeClass: tc };
   }
-  return pick(perfs);
+  return null;
 }
 
-export function parseLichessUser(json: unknown): Perf | null {
-  const perfs = ((json ?? {}) as { perfs?: Record<string, { rating?: number; games?: number; prov?: boolean }> }).perfs ?? {};
-  const list: Perf[] = [];
-  for (const tc of ["bullet", "blitz", "rapid", "classical", "correspondence"]) {
+export function parseChessComStats(json: unknown): SiteRatings {
+  const s = (json ?? {}) as Record<string, { last?: { rating?: number } } | undefined>;
+  const out: SiteRatings = {};
+  for (const tc of TIME_CLASSES) {
+    const r = s[`chess_${tc}`]?.last?.rating;
+    if (typeof r === "number" && r > 0) out[tc] = r;
+  }
+  return out;
+}
+
+export function parseLichessUser(json: unknown): SiteRatings {
+  const perfs = ((json ?? {}) as { perfs?: Record<string, { rating?: number; games?: number }> }).perfs ?? {};
+  const out: SiteRatings = {};
+  for (const tc of TIME_CLASSES) {
     const v = perfs[tc];
-    if (v?.rating && (v.games ?? 0) > 0) list.push({ timeClass: tc, rating: v.rating, games: v.games ?? 0 });
+    if (v?.rating && (v.games ?? 0) > 0) out[tc] = v.rating;
   }
-  return pick(list);
+  return out;
 }
 
 /** Looks up a player's current rating with the public Chess.com / Lichess APIs. */
@@ -88,9 +93,10 @@ export async function fetchLinkedRating(site: EloSite, username: string, now = n
     const res = await fetch(url, { headers: { accept: "application/json" } });
     if (res.status === 404) return { error: `No ${SITE_LABEL[site]} player called ${name}.` };
     if (!res.ok) return { error: `${SITE_LABEL[site]} didn't answer (${res.status}). Try again later.` };
-    const perf = site === "chesscom" ? parseChessComStats(await res.json()) : parseLichessUser(await res.json());
-    if (!perf) return { error: `${name} has no rated games on ${SITE_LABEL[site]} yet.` };
-    return { value: perf.rating, site, timeClass: perf.timeClass, fetchedAt: now.toISOString() };
+    const ratings = site === "chesscom" ? parseChessComStats(await res.json()) : parseLichessUser(await res.json());
+    const top = headline(ratings);
+    if (!top) return { error: `${name} has no rapid, blitz or bullet rating on ${SITE_LABEL[site]} yet.` };
+    return { value: top.value, site, timeClass: top.timeClass, ratings, fetchedAt: now.toISOString() };
   } catch {
     return { error: `Couldn't reach ${SITE_LABEL[site]}. Check your connection.` };
   }

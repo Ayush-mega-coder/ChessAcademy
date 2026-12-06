@@ -158,7 +158,13 @@ function normalizeLinked(raw: unknown): LinkedAccounts {
   const r = l.rating;
   const rating =
     r && typeof r === "object" && typeof r.value === "number" && (r.site === "chesscom" || r.site === "lichess")
-      ? { value: r.value, site: r.site, timeClass: String(r.timeClass ?? ""), fetchedAt: String(r.fetchedAt ?? "") }
+      ? {
+          value: r.value,
+          site: r.site,
+          timeClass: String(r.timeClass ?? ""),
+          ratings: r.ratings && typeof r.ratings === "object" ? r.ratings : { [String(r.timeClass || "rapid")]: r.value },
+          fetchedAt: String(r.fetchedAt ?? ""),
+        }
       : null;
   return { chesscom: name(l.chesscom), lichess: name(l.lichess), rating };
 }

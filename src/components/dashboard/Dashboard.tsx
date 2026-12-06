@@ -18,8 +18,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Badge, difficultyTone } from "@/components/ui/Badge";
 import { RatingChart } from "./RatingChart";
-import { displayElo } from "@/lib/rating/elo";
-import { LinkedAccounts } from "@/components/rating/LinkedAccounts";
+import { EloCard } from "@/components/rating/EloCard";
 import { TodayPanel } from "@/components/home/TodayPanel";
 import { useAccount } from "@/lib/account/account";
 import { ENDGAMES } from "@/data/endgames";
@@ -38,7 +37,6 @@ export function Dashboard() {
   const streak = currentStreak(progress, today);
   const best = Math.max(progress.stats.bestStreak, streak);
   const ratingChange = progress.puzzleRating - DEFAULT_RATING;
-  const elo = displayElo(progress);
   const totalLessons = OPENINGS.reduce((n, o) => n + o.lessons.length, 0);
   const lessonsDone = OPENINGS.reduce((n, o) => n + lessonsCompleted(progress, o.slug, o.lessons.map((l) => l.id)), 0);
   const uniqueSolved = Object.values(progress.puzzles).filter((p) => p.solved).length;
@@ -53,7 +51,6 @@ export function Dashboard() {
     .filter((r) => r.puzzle);
 
   const stats = [
-    { label: "Chess Elo", value: elo.value, sub: elo.source === "Games here" ? "From games here · tap to link Chess.com" : `${elo.source} · tap to change`, icon: "crown", tone: "text-azure-300", href: "#elo" },
     { label: "Current streak", value: `${streak} day${streak === 1 ? "" : "s"}`, sub: `Best: ${best}`, icon: "flame", tone: "text-gold" },
     { label: "Puzzles solved", value: uniqueSolved, sub: `${puzzleAccuracy(progress)}% clean-solve accuracy`, icon: "puzzle", tone: "text-success" },
     { label: "Lessons completed", value: `${lessonsDone}/${totalLessons}`, sub: `${OPENINGS.length} courses`, icon: "book", tone: "text-azure-200" },
@@ -74,9 +71,9 @@ export function Dashboard() {
     <div className="space-y-6">
       <TodayPanel />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <EloCard />
         {stats.map((s) => (
-          <div key={s.label} className="glass relative rounded-2xl p-5 animate-fade-up" data-testid={`stat-${s.label.toLowerCase().replace(/\s/g, "-")}`}>
-            {s.href && <a href={s.href} className="absolute inset-0 rounded-2xl" aria-label={`${s.label}: change`} />}
+          <div key={s.label} className="glass rounded-2xl p-5 animate-fade-up" data-testid={`stat-${s.label.toLowerCase().replace(/\s/g, "-")}`}>
             <div className="flex items-center justify-between">
               <p className="text-xs font-medium text-fog-400">{s.label}</p>
               <Icon name={s.icon} className={`h-5 w-5 ${s.tone}`} />
@@ -85,10 +82,6 @@ export function Dashboard() {
             <p className="mt-1 text-xs text-fog-400">{s.sub}</p>
           </div>
         ))}
-      </div>
-
-      <div id="elo" className="scroll-mt-20">
-        <LinkedAccounts />
       </div>
 
       <div className="grid grid-cols-3 gap-3 sm:gap-4">
