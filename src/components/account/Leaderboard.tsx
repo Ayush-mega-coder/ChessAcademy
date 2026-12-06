@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase, accountsEnabled } from "@/lib/account/supabase";
-import { useAccount } from "@/lib/account/account";
+import { isMissingColumn, useAccount } from "@/lib/account/account";
 import { Avatar } from "./Avatar";
 
-type Board = "puzzle_rating" | "rush_best" | "current_streak";
+type Board = "elo" | "puzzle_rating" | "rush_best" | "current_streak";
 type Row = { id: string; username: string; display_name: string | null; avatar_url: string | null; value: number };
 
 const BOARDS: { id: Board; label: string; unit: string }[] = [
+  { id: "elo", label: "Elo", unit: "" },
   { id: "puzzle_rating", label: "Puzzle rating", unit: "" },
   { id: "rush_best", label: "Puzzle Rush", unit: " solved" },
   { id: "current_streak", label: "Streak", unit: " days" },
@@ -17,16 +18,18 @@ const BOARDS: { id: Board; label: string; unit: string }[] = [
 
 export function Leaderboard() {
   const account = useAccount();
-  const [board, setBoard] = useState<Board>("puzzle_rating");
+  const [board, setBoard] = useState<Board>("elo");
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [needsUpgrade, setNeedsUpgrade] = useState(false);
 
   useEffect(() => {
     const sb = supabase();
     if (!sb) return;
     let cancelled = false;
     (async () => {
-      const { data } = await sb.from("profiles").select(`id, username, display_name, avatar_url, ${board}`).order(board, { ascending: false }).limit(50);
+      const { data, error } = await sb.from("profiles").select(`id, username, display_name, avatar_url, ${board}`).order(board, { ascending: false }).limit(50);
       if (cancelled) return;
+      setNeedsUpgrade(Boolean(error && isMissingColumn(error)));
       setRows(((data ?? []) as unknown as Record<string, unknown>[]).map((r) => ({ ...(r as unknown as Row), value: Number(r[board] ?? 0) })));
     })();
     return () => {
@@ -58,6 +61,11 @@ export function Leaderboard() {
       {account.status === "signed-out" && (
         <p className="mt-4 text-sm text-fog-400">
           <Link href="/login?next=/leaderboard" className="text-azure-300">Sign in</Link> to appear on the leaderboard.
+        </p>
+      )}
+      {needsUpgrade && (
+        <p className="mt-4 rounded-xl bg-gold/10 p-3 text-sm text-gold ring-1 ring-gold/30">
+          The Elo leaderboard needs a database update: run <code>supabase/migrations/0005_elo.sql</code> in Supabase.
         </p>
       )}
       <ol className="glass mt-6 divide-y divide-white/5 overflow-hidden rounded-2xl">

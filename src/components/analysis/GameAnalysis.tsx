@@ -92,6 +92,7 @@ export function GameAnalysis() {
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [retry, setRetry] = useState<Retry | null>(null);
   const reviewCtrl = useRef<AbortController | null>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadBook()
@@ -164,6 +165,10 @@ export function GameAnalysis() {
       if (data && !ctrl.signal.aborted) {
         setReview({ key, data });
         g.goTo(0);
+        // Phones: bring the board (with the move explanation under it) into view.
+        if (window.matchMedia("(max-width: 1023px)").matches) {
+          requestAnimationFrame(() => boardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+        }
       }
     } catch {
       setReviewError("The engine stopped unexpectedly. Reload the page and try again.");
@@ -354,57 +359,53 @@ export function GameAnalysis() {
   const pct = progress ? Math.round((progress.done / progress.total) * 100) : 0;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
-      {/* Load a game + report button: first thing on the page (phones) / top of the side panel (desktop) */}
-      <div className="flex flex-col gap-5 lg:col-start-2 lg:row-start-1">
-        {/* Report call-to-action / progress */}
-        {g.main.length > 0 && !rv && (
-          <div className="glass space-y-3 rounded-2xl p-5" data-testid="review-cta">
-            {reviewing ? (
-              <>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-fog-200">Analysing move {Math.max(0, progress.done - 1)} of {progress.total - 1}…</span>
-                  <span className="font-mono text-fog-400">{pct}%</span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-ink-900">
-                  <div className="h-full rounded-full bg-gradient-to-r from-azure-600 to-azure-400 transition-[width] duration-300" style={{ width: `${pct}%` }} />
-                </div>
-                <Button variant="ghost" size="sm" onClick={cancelReview}>Cancel</Button>
-              </>
-            ) : (
-              <>
-                <p className="font-display text-lg font-semibold text-fog-50">Get a game report</p>
-                <p className="text-sm text-fog-300">
-                  Stockfish checks every move and labels it — brilliant, great, best, book, inaccuracy, mistake, miss or blunder — with accuracy for both players.
-                </p>
-                <div className="flex gap-1 rounded-lg bg-ink-900/60 p-1 text-xs" role="radiogroup" aria-label="Analysis depth">
-                  {DEPTHS.map((d) => (
-                    <button
-                      key={d.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={depthId === d.id}
-                      onClick={() => setDepthId(d.id)}
-                      className={`flex-1 rounded-md px-2 py-1.5 font-semibold ${depthId === d.id ? "bg-ink-600 text-fog-50" : "text-fog-400"}`}
-                    >
-                      {d.label} <span className="font-normal text-fog-500">d{d.depth}</span>
-                    </button>
-                  ))}
-                </div>
-                <Button className="w-full" onClick={startReview} disabled={reviewEngine.status !== "ready"} data-testid="start-review">
-                  {reviewEngine.status === "loading" ? "Loading engine…" : reviewEngine.status === "error" ? "Engine unavailable" : "Analyse game"}
-                </Button>
-                {reviewError && <p className="text-xs text-danger">{reviewError}</p>}
-              </>
-            )}
-          </div>
-        )}
-
-        <ImportPanel fen={boardFen} pgn={pgn} onLoadGame={loadGame} onLoadFen={loadFen} />
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
+      {/* Load a game, then analyse it: first on phones until the report is ready, then moved below the analysis */}
+      <div className={`flex flex-col gap-5 lg:col-start-2 lg:row-start-1 ${rv ? "max-lg:order-8" : "max-lg:order-1"}`}>
+        <ImportPanel fen={boardFen} pgn={pgn} onLoadGame={loadGame} onLoadFen={loadFen}>
+          {g.main.length > 0 && !rv && (
+            <div className="space-y-3 border-t border-white/5 pt-4" data-testid="review-cta">
+              {reviewing ? (
+                <>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-fog-200">Analysing move {Math.max(0, progress.done - 1)} of {progress.total - 1}…</span>
+                    <span className="font-mono text-fog-400">{pct}%</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-ink-900">
+                    <div className="h-full rounded-full bg-gradient-to-r from-azure-600 to-azure-400 transition-[width] duration-300" style={{ width: `${pct}%` }} />
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={cancelReview}>Cancel</Button>
+                </>
+              ) : (
+                <>
+                  <div className="flex gap-1 rounded-lg bg-ink-900/60 p-1 text-xs" role="radiogroup" aria-label="Analysis depth">
+                    {DEPTHS.map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={depthId === d.id}
+                        onClick={() => setDepthId(d.id)}
+                        className={`flex-1 rounded-md px-2 py-1.5 font-semibold ${depthId === d.id ? "bg-ink-600 text-fog-50" : "text-fog-400"}`}
+                      >
+                        {d.label}
+                      </button>
+                    ))}
+                  </div>
+                  <Button className="w-full" onClick={startReview} disabled={reviewEngine.status !== "ready"} data-testid="start-review">
+                    {reviewEngine.status === "loading" ? "Loading engine…" : reviewEngine.status === "error" ? "Engine unavailable" : "Analyse game"}
+                  </Button>
+                  {reviewError && <p className="text-xs text-danger">{reviewError}</p>}
+                </>
+              )}
+            </div>
+          )}
+        </ImportPanel>
       </div>
 
       {/* Board column */}
-      <div className="mx-auto w-full max-w-[min(720px,calc(100svh-8rem))] lg:col-start-1 lg:row-span-2 lg:row-start-1">
+      <div className="mx-auto w-full max-w-[min(720px,calc(100svh-8rem))] max-lg:contents lg:col-start-1 lg:row-span-2 lg:row-start-1">
+        <div ref={boardRef} className="mx-auto w-full max-w-[min(720px,calc(100svh-8rem))] scroll-mt-16 max-lg:order-2">
         {playerStrip(top)}
         <div className="flex gap-2">
           <div className="w-5 shrink-0 sm:w-6">
@@ -424,8 +425,9 @@ export function GameAnalysis() {
           </div>
         </div>
         {playerStrip(bottom)}
+        </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-lg:order-4 lg:mt-3">
           <div className="flex gap-1">
             <Button variant="secondary" size="sm" onClick={() => { setRetry(null); g.toStart(); }} aria-label="First move" data-testid="restart">⏮</Button>
             <Button variant="secondary" size="sm" onClick={() => { setRetry(null); g.step(-1); }} aria-label="Previous move" data-testid="prev">◀</Button>
@@ -450,29 +452,30 @@ export function GameAnalysis() {
             New board
           </Button>
         </div>
-        <p className="mt-2 text-[11px] text-fog-500">Keys: ← → step · ↑ ↓ start/end · F flip. Right-click drag to draw arrows.</p>
       </div>
 
       {/* Side panel */}
-      <aside className="flex flex-col gap-5 lg:col-start-2 lg:row-start-2">
-        {rv && <ReportCard review={rv} names={names} ply={mainPly >= 0 ? mainPly : 0} onSelect={(p) => { setRetry(null); g.goTo(p); }} onNextKeyMove={nextKeyMove} />}
+      <aside className="max-lg:contents lg:col-start-2 lg:row-start-2 lg:flex lg:flex-col lg:gap-5">
+        {rv && <div className="max-lg:order-5"><ReportCard review={rv} names={names} ply={mainPly >= 0 ? mainPly : 0} onSelect={(p) => { setRetry(null); g.goTo(p); }} onNextKeyMove={nextKeyMove} /></div>}
 
-        {/* Current move / status — first on phones so it sits right under the board */}
-        <div className="glass order-first rounded-2xl p-5 lg:order-none">
-          <p
-            className={`text-xs font-semibold uppercase tracking-[0.18em] ${terminal ? "text-gold" : status.kind === "check" ? "text-danger" : "text-fog-400"}`}
-            data-testid="status"
-            aria-live="polite"
-          >
-            {describeStatus(status)}
+        {/* Current move / status — right under the board on phones, so board and explanation fit on one screen */}
+        <div className="glass rounded-2xl p-4 max-lg:order-3 lg:p-5">
+          <p className="flex flex-wrap items-baseline gap-x-2 text-xs">
+            <span
+              className={`font-semibold uppercase tracking-[0.18em] ${terminal ? "text-gold" : status.kind === "check" ? "text-danger" : "text-fog-400"}`}
+              data-testid="status"
+              aria-live="polite"
+            >
+              {describeStatus(status)}
+            </span>
+            {openingName && !retry && <span className="text-sm text-fog-300" data-testid="opening-name">{openingName.replace(/^[A-E]\d\d /, "")}</span>}
           </p>
-          {openingName && !retry && <p className="mt-1 text-sm text-fog-300" data-testid="opening-name">{openingName.replace(/^[A-E]\d\d /, "")}</p>}
 
           {coach && reviewed && (
-            <div className="mt-3 space-y-2" data-testid="coach">
-              <div className="flex items-center gap-3">
-                <MoveBadge cls={reviewed.cls} className="h-7 w-7" />
-                <p className="text-base font-semibold" style={{ color: coach.info.color }}>
+            <div className="mt-2 space-y-1.5" data-testid="coach">
+              <div className="flex items-center gap-2.5">
+                <MoveBadge cls={reviewed.cls} className="h-7 w-7 shrink-0" />
+                <p className="min-w-0 text-base font-semibold" style={{ color: coach.info.color }}>
                   {reviewed.san} {coach.info.text}
                 </p>
                 <span className="ml-auto"><ScoreChip score={reviewed.scoreAfter} /></span>
@@ -480,13 +483,16 @@ export function GameAnalysis() {
               {coach.notes.map((n) => (
                 <p key={n} className="text-sm text-fog-300">{n}</p>
               ))}
-              {coach.showBest && (
-                <p className="text-sm text-fog-200">
-                  Best was <span className="font-mono font-semibold" style={{ color: CLASS_INFO.best.color }}>{reviewed.bestSan}</span>.
-                </p>
-              )}
-              <p className="text-xs text-fog-500">
-                Winning chances {Math.round(reviewed.winBefore)}% → {Math.round(reviewed.winAfter)}% · move accuracy {reviewed.accuracy.toFixed(0)}
+              <p className="text-sm text-fog-200">
+                {coach.showBest && (
+                  <>
+                    Best was <span className="font-mono font-semibold" style={{ color: CLASS_INFO.best.color }}>{reviewed.bestSan}</span>
+                    <span className="text-fog-500"> · </span>
+                  </>
+                )}
+                <span className="text-xs text-fog-500">
+                  Win chance {Math.round(reviewed.winBefore)}% → {Math.round(reviewed.winAfter)}% · accuracy {reviewed.accuracy.toFixed(0)}
+                </span>
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
                 {coach.showBest && (
@@ -495,7 +501,10 @@ export function GameAnalysis() {
                 {RETRYABLE.has(reviewed.cls) && (
                   <Button size="sm" onClick={() => startRetry(reviewed.index)} data-testid="retry">Retry</Button>
                 )}
-                <Button size="sm" variant="ghost" onClick={() => g.step(1)} disabled={mainPly >= g.main.length}>Next ▶</Button>
+                <span className="ml-auto flex gap-1">
+                  <Button size="sm" variant="secondary" onClick={() => g.step(-1)} aria-label="Previous move">◀</Button>
+                  <Button size="sm" variant="secondary" onClick={() => g.step(1)} disabled={mainPly >= g.main.length} aria-label="Next move">▶</Button>
+                </span>
               </div>
             </div>
           )}
@@ -545,7 +554,7 @@ export function GameAnalysis() {
         </div>
 
         {/* Engine lines */}
-        <div className="glass rounded-2xl p-5">
+        <div className="glass rounded-2xl p-5 max-lg:order-6">
           <div className="flex items-center justify-between gap-2">
             <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-fog-400">
               <input type="checkbox" checked={engineOn} onChange={(e) => setEngineOn(e.target.checked)} className="accent-azure-500" data-testid="engine-toggle" />
@@ -595,7 +604,7 @@ export function GameAnalysis() {
         </div>
 
         {/* Moves */}
-        <div className="glass rounded-2xl p-5">
+        <div className="glass rounded-2xl p-5 max-lg:order-7">
           <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-fog-400">Moves</p>
           <ReviewMoveList
             moves={g.mainMoves}
@@ -613,7 +622,7 @@ export function GameAnalysis() {
           )}
         </div>
 
-        <p className="px-1 text-[11px] leading-relaxed text-fog-500">
+        <p className="px-1 text-[11px] leading-relaxed text-fog-500 max-lg:order-9">
           Move labels use win-chance changes from Stockfish 19 running in your browser. Book moves come from the Lichess opening list (CC0). Labels are an estimate, not the same system as any other site.
         </p>
       </aside>

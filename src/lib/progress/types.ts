@@ -1,3 +1,5 @@
+import { DEFAULT_ELO, type LinkedRating } from "@/lib/rating/elo";
+
 export const PROGRESS_VERSION = 1;
 export const DEFAULT_RATING = 1200;
 
@@ -39,6 +41,15 @@ export interface GameRecord {
   level: string;
   color: "w" | "b";
   moves: number;
+  /** Online game id, so a finished game is only rated once. */
+  gameId?: string;
+}
+
+export interface LinkedAccounts {
+  chesscom: string | null;
+  lichess: string | null;
+  /** Last rating fetched from the linked site (the one most recently linked). */
+  rating: LinkedRating | null;
 }
 
 export interface ThemeStat {
@@ -53,6 +64,10 @@ export const DAILY_GOAL = 5;
 export interface ProgressData {
   version: number;
   puzzleRating: number;
+  /** Elo from games played here (computer and online). */
+  gameRating: number;
+  /** Chess.com / Lichess usernames whose rating is shown as the player's Elo. */
+  linked: LinkedAccounts;
   ratingHistory: { date: string; rating: number }[];
   puzzles: Record<string, PuzzleRecord>;
   /** date key → puzzle id solved as that day's daily puzzle */
@@ -88,6 +103,8 @@ export function createDefaultProgress(): ProgressData {
   return {
     version: PROGRESS_VERSION,
     puzzleRating: DEFAULT_RATING,
+    gameRating: DEFAULT_ELO,
+    linked: { chesscom: null, lichess: null, rating: null },
     ratingHistory: [],
     puzzles: {},
     dailyCompleted: {},
@@ -111,6 +128,8 @@ export function normalizeProgress(raw: unknown): ProgressData {
   return {
     version: PROGRESS_VERSION,
     puzzleRating: typeof r.puzzleRating === "number" && Number.isFinite(r.puzzleRating) ? r.puzzleRating : base.puzzleRating,
+    gameRating: typeof r.gameRating === "number" && Number.isFinite(r.gameRating) ? r.gameRating : base.gameRating,
+    linked: normalizeLinked(r.linked),
     ratingHistory: Array.isArray(r.ratingHistory) ? r.ratingHistory : [],
     puzzles: r.puzzles && typeof r.puzzles === "object" ? r.puzzles : {},
     dailyCompleted: r.dailyCompleted && typeof r.dailyCompleted === "object" ? r.dailyCompleted : {},
@@ -131,4 +150,15 @@ export function normalizeProgress(raw: unknown): ProgressData {
 
 function isRecord<T>(v: T | undefined | null): v is T {
   return !!v && typeof v === "object" && !Array.isArray(v);
+}
+
+function normalizeLinked(raw: unknown): LinkedAccounts {
+  const l = (isRecord(raw as object) ? raw : {}) as Partial<LinkedAccounts>;
+  const name = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const r = l.rating;
+  const rating =
+    r && typeof r === "object" && typeof r.value === "number" && (r.site === "chesscom" || r.site === "lichess")
+      ? { value: r.value, site: r.site, timeClass: String(r.timeClass ?? ""), fetchedAt: String(r.fetchedAt ?? "") }
+      : null;
+  return { chesscom: name(l.chesscom), lichess: name(l.lichess), rating };
 }

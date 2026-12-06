@@ -9,6 +9,7 @@ import { normalizeProgress, type ProgressData } from "@/lib/progress/types";
 import { themeScores } from "@/lib/progress/selectors";
 import { ACHIEVEMENTS } from "@/lib/progress/achievements";
 import { ENDGAMES } from "@/data/endgames";
+import { displayElo } from "@/lib/rating/elo";
 import { RatingChart } from "@/components/dashboard/RatingChart";
 import { Avatar } from "./Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -64,11 +65,11 @@ export function ProfileView({ params }: { params: Promise<{ username: string }> 
   const joined = new Date(profile.created_at).toLocaleDateString("en", { month: "long", year: "numeric" });
 
   const stats = [
-    { label: "Puzzle rating", value: progress.puzzleRating, icon: "crown" },
+    { label: "Chess Elo", value: displayElo(progress).value, icon: "crown" },
     { label: "Puzzle Rush best", value: Math.max(0, ...Object.values(progress.rush.best).map((v) => v ?? 0)), icon: "bolt" },
     { label: "Puzzles solved", value: solved, icon: "puzzle" },
     { label: "Best streak", value: `${progress.stats.bestStreak}d`, icon: "flame" },
-    { label: "Games vs computer", value: `${gamesWon}W ${gamesDrawn}D ${gamesPlayed - gamesWon - gamesDrawn}L`, icon: "knight" },
+    { label: "Games played", value: `${gamesWon}W ${gamesDrawn}D ${gamesPlayed - gamesWon - gamesDrawn}L`, icon: "knight" },
     { label: "Endgames", value: `${endgamesDone}/${ENDGAMES.length}`, icon: "trophy" },
   ];
 

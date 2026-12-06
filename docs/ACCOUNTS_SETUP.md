@@ -24,6 +24,8 @@ Allow about 15 minutes.
 4. Finally run [`supabase/migrations/0003_grants.sql`](../supabase/migrations/0003_grants.sql). It gives the website's key
    access to the tables (newer Supabase projects don't do this automatically — without it you'll see
    "permission denied for table profiles").
+5. Run [`supabase/migrations/0005_elo.sql`](../supabase/migrations/0005_elo.sql). It adds each player's chess Elo, used by
+   the **Elo** leaderboard. (Until it's run, everything else keeps working and the Elo leaderboard shows a reminder.)
 
 ## 3. Turn on Google sign-in
 

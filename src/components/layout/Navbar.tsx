@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "./Logo";
+import { useElo } from "@/lib/rating/useElo";
 import { useProgress } from "@/lib/progress/useProgress";
 import { currentStreak } from "@/lib/progress/selectors";
 import { useToday } from "@/lib/progress/useToday";
@@ -63,7 +64,7 @@ export function Navbar() {
   const { progress, hydrated } = useProgress();
   const today = useToday();
   const streak = hydrated && today ? currentStreak(progress, today) : 0;
-  const rating = hydrated ? progress.puzzleRating : null;
+  const { elo } = useElo();
   const account = useAccount();
   const menu =
     account.status === "signed-in" && account.profile
@@ -94,14 +95,14 @@ export function Navbar() {
           <Link
             href="/dashboard"
             className="hidden items-center gap-3 rounded-xl bg-ink-700/60 px-3 py-1.5 text-xs ring-1 ring-white/10 transition hover:ring-azure-300/30 sm:flex"
-            aria-label="Your streak and rating"
+            aria-label="Your streak and Elo"
           >
             <span className="flex items-center gap-1 text-gold" data-testid="nav-streak">
               <FlameIcon /> <span className="tabular-nums font-semibold">{streak}</span>
             </span>
             <span className="h-4 w-px bg-white/10" />
             <span className="text-fog-300">
-              Rating <span className="tabular-nums font-semibold text-fog-50">{rating ?? "—"}</span>
+              Elo <span className="tabular-nums font-semibold text-fog-50" data-testid="nav-elo">{elo?.value ?? "—"}</span>
             </span>
           </Link>
           <SoundToggle />

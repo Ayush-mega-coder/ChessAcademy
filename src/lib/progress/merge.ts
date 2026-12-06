@@ -13,6 +13,13 @@ export function mergeProgress(cloudRaw: unknown, localRaw: unknown): ProgressDat
   // Rating follows whichever copy has more rated attempts (ties: the account).
   const ratingSource = b.ratingHistory.length > a.ratingHistory.length ? b : a;
 
+  // Game Elo follows whichever copy has played more games (ties: the account).
+  const eloSource = b.stats.gamesPlayed > a.stats.gamesPlayed ? b : a;
+  // Linked accounts: the account's choice wins; the freshest fetched rating is kept.
+  const linkedSource = a.linked.chesscom || a.linked.lichess ? a : b.linked.chesscom || b.linked.lichess ? b : a;
+  const ratings = [a.linked.rating, b.linked.rating].filter((r): r is NonNullable<typeof r> => Boolean(r));
+  const freshest = ratings.filter((r) => linkedSource.linked[r.site]).sort((x, y) => y.fetchedAt.localeCompare(x.fetchedAt))[0] ?? null;
+
   const puzzles: ProgressData["puzzles"] = { ...a.puzzles };
   for (const [id, rec] of Object.entries(b.puzzles)) {
     const other = puzzles[id];
@@ -79,6 +86,8 @@ export function mergeProgress(cloudRaw: unknown, localRaw: unknown): ProgressDat
   return {
     version: a.version,
     puzzleRating: ratingSource.puzzleRating,
+    gameRating: eloSource.gameRating,
+    linked: { chesscom: linkedSource.linked.chesscom, lichess: linkedSource.linked.lichess, rating: freshest },
     ratingHistory: ratingSource.ratingHistory,
     puzzles,
     dailyCompleted: { ...b.dailyCompleted, ...a.dailyCompleted },
@@ -88,7 +97,7 @@ export function mergeProgress(cloudRaw: unknown, localRaw: unknown): ProgressDat
     themeStats,
     rush: { best: rushBest, runs: dedupe([...a.rush.runs, ...b.rush.runs], (r) => `${r.date}|${r.mode}|${r.score}`).sort((x, y) => x.date.localeCompare(y.date)).slice(-30) },
     endgames,
-    games: dedupe([...a.games, ...b.games], (g) => `${g.date}|${g.result}|${g.level}|${g.color}|${g.moves}`)
+    games: dedupe([...a.games, ...b.games], (g) => g.gameId ?? `${g.date}|${g.result}|${g.level}|${g.color}|${g.moves}`)
       .sort((x, y) => x.date.localeCompare(y.date))
       .slice(-30),
     dailyPoints,
