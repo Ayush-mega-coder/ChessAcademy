@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "./Logo";
 import { useElo } from "@/lib/rating/useElo";
+import { useIsAdmin } from "@/lib/stats/useIsAdmin";
 import { useProgress } from "@/lib/progress/useProgress";
 import { currentStreak } from "@/lib/progress/selectors";
 import { useToday } from "@/lib/progress/useToday";
@@ -66,9 +67,21 @@ export function Navbar() {
   const streak = hydrated && today ? currentStreak(progress, today) : 0;
   const { elo } = useElo();
   const account = useAccount();
+  const isAdmin = useIsAdmin(account.status === "signed-in" ? account.userId : null);
   const menu =
     account.status === "signed-in" && account.profile
-      ? [...MENU, { title: "Account", links: [{ href: `/u/${account.profile.username}`, label: "My profile" }, { href: "/leaderboard", label: "Leaderboard" }, { href: "/settings", label: "Settings" }] }]
+      ? [
+          ...MENU,
+          {
+            title: "Account",
+            links: [
+              { href: `/u/${account.profile.username}`, label: "My profile" },
+              { href: "/leaderboard", label: "Leaderboard" },
+              { href: "/settings", label: "Settings" },
+              ...(isAdmin ? [{ href: "/admin", label: "Admin · site stats" }] : []),
+            ],
+          },
+        ]
       : account.status === "signed-out"
         ? [...MENU, { title: "Account", links: [{ href: "/login", label: "Sign in" }, { href: "/leaderboard", label: "Leaderboard" }, { href: "/settings", label: "Settings" }] }]
         : MENU;

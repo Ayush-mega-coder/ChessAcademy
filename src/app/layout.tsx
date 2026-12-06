@@ -5,6 +5,7 @@ import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { BottomNav } from "@/components/layout/BottomNav";
+import { VisitTracker } from "@/components/layout/VisitTracker";
 import { InAppBrowserNotice } from "@/components/layout/InAppBrowserNotice";
 import "./globals.css";
 
@@ -48,6 +49,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Footer />
         <Suspense fallback={null}>
           <BottomNav />
+        </Suspense>
+        <Suspense fallback={null}>
+          <VisitTracker />
         </Suspense>
       </body>
     </html>

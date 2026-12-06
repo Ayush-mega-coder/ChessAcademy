@@ -1,0 +1,26 @@
+# Admin dashboard (`/admin`)
+
+Shows players, sign-ups, logins, visits, time on the site, popular pages, devices, where visitors come from,
+and the most active players. Only the emails you list can open it; for everyone else it says "not found".
+
+## Turn it on (about 5 minutes)
+
+1. **Supabase → SQL Editor → New query**: paste [`supabase/migrations/0006_site_stats.sql`](../supabase/migrations/0006_site_stats.sql) and click **Run**.
+   It creates the `site_events` table (visits) and the function that adds them up.
+2. **Vercel → Settings → Environment Variables** (Production):
+   - `ADMIN_EMAILS` = the Google email(s) you sign in with, comma-separated, e.g. `you@gmail.com`
+   - `SUPABASE_SECRET_KEY` must already be set (it is, if online play works).
+   - Optional: `ADMIN_TIMEZONE` (default `Asia/Kolkata`) for how days are grouped.
+3. Redeploy, sign in on the site and open **/admin** (also in the menu: Account → Admin · site stats).
+
+Sign-up and login numbers work straight away (they come from Supabase). Visit numbers start counting after step 1.
+
+## How visits are counted
+
+- Each browser gets an anonymous random id. A **visit** is a run of page views with no gap longer than 30 minutes
+  (a new tab is also a new visit).
+- **Time on site**: while a tab is visible and was used in the last 5 minutes, the page sends a "still here" ping every
+  30 seconds. A visit lasts from its first page view to its last ping (capped at 4 hours).
+- Signed-in visitors' page views are linked to their account. No IP addresses, names or page contents are stored.
+- `/admin` and sign-in pages aren't counted.
+- To keep only a year of visits, run the `delete` line at the bottom of the migration now and then.
