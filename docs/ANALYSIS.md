@@ -13,7 +13,8 @@ the PGN; without one, 1200 is assumed. The slope values are our own estimate.
 Chess.com publishes its cut-offs for the winning chances a move gives up, and the report uses the same ones:
 up to 2% excellent, 5% good, 10% inaccuracy, 20% mistake, more is a blunder.
 
-- **Brilliant**: a good piece sacrifice that isn't won straight back, when another move wasn't already winning.
+- **Brilliant**: a good piece sacrifice that isn't won straight back, played by choice (a piece that was lost anyway doesn't count), when no ordinary move was
+  already about a piece ahead.
 - **Great**: the only good move at a moment that matters.
 - **Miss**: the opponent's error left a winning position and the move lets much of it go.
 

@@ -98,6 +98,21 @@ describe("sacrifice detection", () => {
   });
 });
 
+describe("brilliant moves", () => {
+  // Morphy's 16.Qb8+!! (Opera game, 1858)
+  const g = new Chess();
+  for (const m of "e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7".split(" ")) g.move(m);
+  const fen = g.fen();
+  const label = (second: Score) => {
+    const move = new Chess(fen).move("Qb8+");
+    const win: Score = { mate: 2, winner: "w" };
+    const before = pos(win, [{ uci: "b3b8", score: win }, { uci: "b3b7", score: second }]);
+    return classifyMove({ fenBefore: fen, move, before, after: pos({ mate: 1, winner: "w" }), inBook: false, legalMoves: 40 }).cls;
+  };
+  it("rewards a real queen sacrifice", () => expect(label({ cp: 280 })).toBe("brilliant"));
+  it("but not when an ordinary move was already winning", () => expect(label({ cp: 450 })).not.toBe("brilliant"));
+});
+
 describe("not a sacrifice", () => {
   const play = (moves: string) => {
     const g = new Chess();
@@ -116,6 +131,11 @@ describe("not a sacrifice", () => {
   });
   it("giving back one of two forked pieces", () => {
     expect(play("e4 d6 Nf3 Nf6 Nc3 g6 d4 Bg7 Bc4 O-O Be3 Nxe4 Nxe4 d5 Bd3")).toBe(false);
+  });
+  it("a king leaving a forking check, when the piece is lost anyway", () => {
+    const game = "e4 g6 Bc4 d6 Qf3 a6 Qxf7+ Kd7 Be6+ Kc6 Bd5+ Kd7 Be6+ Kc6 Nf3 Nf6 Nd4+ Kb6 Na3 Bh6 Nc4+ Ka7 Bxc8 Qxc8 Qxe7 Nbd7 O-O Re8 Qf7 Bf8 e5 Re7 Qg8 Nxg8 exd6 cxd6 Nxd6 Qc5 Nxb7 Qxd4 Na5 Qe5 Nc6+ Kb7";
+    expect(play(game)).toBe(false); // the knight forks king and queen
+    expect(play(`${game} Nxe5 Rxe5 d3 Rae8 Bd2 Re2 Rad1 Bg7 c3 Nc5 h3 Nxd3 b4 Nb2 Rde1 Nc4 Rxe2 Rxe2 Bf4 Nd2 Rd1 Nc4 Rd7+ Kb6`)).toBe(false); // the rook forks king and bishop
   });
   it("a promoted pawn that is taken back", () => {
     const fen = "r6k/1P6/8/8/8/8/8/2K5 w - - 0 1";
