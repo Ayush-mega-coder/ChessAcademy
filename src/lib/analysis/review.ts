@@ -22,6 +22,8 @@ export interface ReviewedMove {
   /** Mover's winning chances before / after, 0–100. */
   winBefore: number;
   winAfter: number;
+  /** Win% given up by the move. */
+  loss: number;
   accuracy: number;
   /** Engine's best move in the position before this move. */
   bestUci: string | null;
@@ -40,7 +42,14 @@ export interface SideReport {
   phases: Record<Phase, number | null>;
 }
 
+/** Player ratings, when the game has them. */
+export interface Ratings {
+  w?: number | null;
+  b?: number | null;
+}
+
 export interface GameReview {
+  ratings: Ratings;
   /** positions[i] = analysis of the position before move i (positions[n] = final position). */
   positions: PositionAnalysis[];
   moves: ReviewedMove[];
@@ -111,7 +120,7 @@ export function uciToSan(fen: string, uci: string | null): string | null {
 }
 
 /** Builds the report from per-position analysis. Pure, so it can be unit-tested. */
-export function buildReview(startFen: string, sans: string[], positions: PositionAnalysis[], book: OpeningBook): GameReview {
+export function buildReview(startFen: string, sans: string[], positions: PositionAnalysis[], book: OpeningBook, ratings: Ratings = {}): GameReview {
   const game = new Chess(startFen);
   const moves: ReviewedMove[] = [];
   let opening: string | null = null;
@@ -130,7 +139,7 @@ export function buildReview(startFen: string, sans: string[], positions: Positio
     if (bookName) opening = bookName;
     const before = positions[i];
     const after = positions[i + 1];
-    const c = classifyMove({ fenBefore, move, before, after, inBook, legalMoves, previous, fenPrevious });
+    const c = classifyMove({ fenBefore, move, before, after, inBook, legalMoves, rating: ratings[move.color], previous, fenPrevious });
     moves.push({
       index: i,
       san: move.san,
@@ -139,6 +148,7 @@ export function buildReview(startFen: string, sans: string[], positions: Positio
       cls: c.cls,
       winBefore: c.winBefore,
       winAfter: c.winAfter,
+      loss: c.loss,
       accuracy: c.accuracy,
       bestUci: before.best,
       bestSan: uciToSan(fenBefore, before.best),
@@ -155,19 +165,18 @@ export function buildReview(startFen: string, sans: string[], positions: Positio
     const mine = moves.filter((m) => m.color === color);
     const counts = emptyCounts();
     for (const m of mine) counts[m.cls]++;
-    const scored = mine.filter((m) => m.cls !== "forced");
     const phase = (p: Phase) => {
-      const list = scored.filter((m) => m.phase === p).map((m) => m.accuracy);
-      return list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
+      return gameAccuracy(mine.filter((m) => m.phase === p).map((m) => m.loss));
     };
     return {
-      accuracy: gameAccuracy(scored.map((m) => m.accuracy)),
+      accuracy: gameAccuracy(mine.map((m) => m.loss)),
       counts,
       phases: { opening: phase("opening"), middlegame: phase("middlegame"), endgame: phase("endgame") },
     };
   };
 
   return {
+    ratings,
     positions,
     moves,
     white: side("w"),
@@ -183,7 +192,7 @@ export async function runReview(
   startFen: string,
   sans: string[],
   book: OpeningBook,
-  opts: { depth: number; signal?: AbortSignal; onProgress?: (done: number, total: number) => void },
+  opts: { depth: number; ratings?: Ratings; signal?: AbortSignal; onProgress?: (done: number, total: number) => void },
 ): Promise<GameReview | null> {
   const game = new Chess(startFen);
   const fens = [game.fen()];
@@ -198,5 +207,5 @@ export async function runReview(
     opts.onProgress?.(i + 1, fens.length);
   }
   if (opts.signal?.aborted) return null;
-  return buildReview(startFen, sans, positions, book);
+  return buildReview(startFen, sans, positions, book, opts.ratings);
 }

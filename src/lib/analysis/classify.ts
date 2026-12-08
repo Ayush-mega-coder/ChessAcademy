@@ -74,16 +74,27 @@ export function engineToScore(line: Pick<EngineLine, "score">, turn: Color): Sco
   return { mate: Math.abs(v), winner: moverWins === (turn === "w") ? "w" : "b" };
 }
 
-/** Winning chances 0–100 for White (Lichess' logistic model). */
-export function winPercent(score: Score): number {
+/** Lichess' win-chance curve, measured on strong players. */
+const STRONG_SLOPE = 0.00368208;
+/** Below about 1200 an advantage is converted less often, so the same evaluation means less. */
+const CLUB_SLOPE = 0.0029;
+
+/** How quickly an advantage turns into winning chances for a player of this rating (unknown = 1200). */
+export function winSlope(rating?: number | null): number {
+  const t = Math.max(0, Math.min(1, ((rating ?? 1200) - 1200) / 1100));
+  return CLUB_SLOPE + (STRONG_SLOPE - CLUB_SLOPE) * t;
+}
+
+/** Winning chances 0–100 for White (logistic model). */
+export function winPercent(score: Score, slope = STRONG_SLOPE): number {
   if ("mate" in score) return score.winner === "w" ? 100 : 0;
   const cp = Math.max(-1000, Math.min(1000, score.cp));
-  return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
+  return 100 / (1 + Math.exp(-slope * cp));
 }
 
 /** Winning chances for the given side. */
-export function winFor(score: Score, color: Color): number {
-  const w = winPercent(score);
+export function winFor(score: Score, color: Color, slope = STRONG_SLOPE): number {
+  const w = winPercent(score, slope);
   return color === "w" ? w : 100 - w;
 }
 
@@ -103,19 +114,27 @@ export function formatScore(score: Score): string {
   return `${v > 0 ? "+" : ""}${v.toFixed(Math.abs(v) >= 10 ? 0 : 1)}`;
 }
 
-/** Per-move accuracy 0–100 from the win% the mover gave up (Lichess formula). */
-export function moveAccuracy(winBefore: number, winAfter: number): number {
-  const loss = Math.max(0, winBefore - winAfter);
-  const acc = 103.1668 * Math.exp(-0.04354 * loss) - 3.1669;
-  return Math.max(0, Math.min(100, acc));
+/*
+ * Accuracy. Chess.com doesn't publish its formula, so this curve was fitted to the accuracies it gave
+ * 38 real games (76 scores; players rated 580–1560 and 2850+), with this engine at depths 10 and 14.
+ * See docs/ANALYSIS.md for the method and the error. A serious blunder costs more than
+ * one perfect move earns, which is why the raw value can be negative.
+ */
+const ACCURACY_DECAY = 0.0608;
+const BLUNDER_WEIGHT = 0.8168;
+
+const rawAccuracy = (loss: number) => 100 * ((1 + BLUNDER_WEIGHT) * Math.exp(-ACCURACY_DECAY * Math.max(0, loss)) - BLUNDER_WEIGHT);
+const clampPercent = (x: number) => Math.max(0, Math.min(100, x));
+
+/** Accuracy 0–100 of one move that gave up `loss` win%. */
+export function moveAccuracy(loss: number): number {
+  return clampPercent(rawAccuracy(loss));
 }
 
-/** Game accuracy: blend of the arithmetic and harmonic means of move accuracies. */
-export function gameAccuracy(accuracies: number[]): number | null {
-  if (!accuracies.length) return null;
-  const mean = accuracies.reduce((a, b) => a + b, 0) / accuracies.length;
-  const harmonic = accuracies.length / accuracies.reduce((a, b) => a + 1 / Math.max(1, b), 0);
-  return (mean + harmonic) / 2;
+/** Accuracy 0–100 over several moves, from the win% each gave up. */
+export function gameAccuracy(losses: number[]): number | null {
+  if (!losses.length) return null;
+  return clampPercent(losses.reduce((sum, l) => sum + rawAccuracy(l), 0) / losses.length);
 }
 
 /** Class from the win% lost by the move. */
@@ -146,6 +165,32 @@ function exposure(game: Chess, square: Square, owner: Color): number {
   return Math.max(0, value - attacker);
 }
 
+/** The most material the owner can win with one capture, counting the piece lost if it is taken back. */
+function bestCapture(game: Chess): number {
+  let best = 0;
+  for (const m of game.moves({ verbose: true })) {
+    if (!m.captured) continue;
+    const next = new Chess(m.after);
+    if (next.isCheckmate()) return PIECE_VALUE.k;
+    const takenBack = next.moves({ verbose: true }).some((r) => r.to === m.to);
+    best = Math.max(best, PIECE_VALUE[m.captured] - (takenBack ? PIECE_VALUE[m.piece] : 0));
+  }
+  return best;
+}
+
+/**
+ * What the opponent really wins by taking on `square` (they are to move), after the owner's best
+ * capture in reply. Near zero for discovered attacks and trades, where the piece comes straight back.
+ */
+function netCost(game: Chess, square: Square): number {
+  let worst = 0;
+  for (const m of game.moves({ verbose: true })) {
+    if (m.to !== square || !m.captured) continue;
+    worst = Math.max(worst, PIECE_VALUE[m.captured] - bestCapture(new Chess(m.after)));
+  }
+  return worst;
+}
+
 /**
  * True when the move gives material away: the moved piece, another piece the move stopped
  * protecting, or an attacked piece the move ignores, can be won for less than it is worth.
@@ -160,6 +205,8 @@ export function isSacrifice(
 ): boolean {
   const before = new Chess(fenReference);
   const referenceInCheck = fenReference !== fenBefore && before.inCheck();
+  const current = new Chess(fenBefore);
+  const movedWasHanging = exposure(current, move.from, move.color) > 0;
   const after = new Chess(fenBefore);
   try {
     after.move({ from: move.from, to: move.to, promotion: move.promotion });
@@ -174,12 +221,16 @@ export function isSacrifice(
   for (const row of after.board()) {
     for (const p of row) {
       if (!p || p.color !== me || p.type === "k" || p.type === "p" || !takeable.has(p.square)) continue;
+      // A pawn that promotes and is taken back only cost a pawn.
+      if (move.promotion && p.square === move.to) continue;
       const now = exposure(after, p.square, me);
       if (!now) continue;
       const wasExposed =
         !referenceInCheck && p.square !== move.to && before.get(p.square)?.type === p.type && exposure(before, p.square, me) >= now;
       if (wasExposed) continue;
-      worst = Math.max(worst, now);
+      // Forked: the moved piece was hanging too, so one of them was lost whatever was played.
+      if (p.square !== move.to && movedWasHanging && exposure(current, p.square, me) > 0) continue;
+      worst = Math.max(worst, Math.min(now, netCost(after, p.square)));
     }
   }
   return worst - gained >= 2;
@@ -193,6 +244,8 @@ export interface ClassifyInput {
   after: PositionAnalysis;
   inBook: boolean;
   legalMoves: number;
+  /** The mover's rating, if known. */
+  rating?: number | null;
   /** Position before the opponent's previous move, if any. */
   fenPrevious?: string;
   /** The opponent's previous move, if any. */
@@ -204,33 +257,45 @@ export interface Classified {
   /** Mover's winning chances before and after the move. */
   winBefore: number;
   winAfter: number;
+  /** Win% given up (0 for the engine's own choice). */
+  loss: number;
   accuracy: number;
 }
+
+/** Win% from which a position counts as won whatever is played. */
+const ALREADY_WINNING = 85;
 
 /** Labels one move. Win percentages are from the mover's point of view. */
 export function classifyMove(input: ClassifyInput): Classified {
   const { move, before, after, previous } = input;
   const me = move.color;
   const uci = `${move.from}${move.to}${move.promotion ?? ""}`;
-  const winBefore = winFor(before.score, me);
-  const winAfter = winFor(after.score, me);
-  const loss = Math.max(0, winBefore - winAfter);
-  const accuracy = moveAccuracy(winBefore, winAfter);
-  const done = (cls: MoveClass): Classified => ({ cls, winBefore, winAfter, accuracy });
+  const slope = winSlope(input.rating);
+  const win = (score: Score) => winFor(score, me, slope);
+  const winBefore = win(before.score);
+  const winAfter = win(after.score);
+  const mates = move.san.endsWith("#");
+  const isBest = before.best === uci || before.lines[0]?.uci === uci || mates;
+  // The two positions are searched separately, so the best move can look slightly worse by chance.
+  const loss = isBest || input.legalMoves === 1 ? 0 : Math.max(0, winBefore - winAfter);
+  const accuracy = moveAccuracy(loss);
+  const done = (cls: MoveClass): Classified => ({ cls, winBefore, winAfter, loss, accuracy });
 
   if (input.inBook) return done("book");
   if (input.legalMoves === 1) return done("forced");
 
-  const isBest = before.best === uci || before.lines[0]?.uci === uci || move.san.endsWith("#");
   const good = isBest || loss <= 2;
-
-  if (good && winAfter >= 50 && winBefore < 97 && isSacrifice(input.fenBefore, move, input.fenPrevious)) return done("brilliant");
+  // The best alternative to the move played.
+  const other = before.lines.find((l) => l.uci !== uci);
+  // Brilliant: a good piece sacrifice, not a bad position afterwards, and not already winning without it.
+  if (good && !mates && winAfter >= 50 && other && win(other.score) < ALREADY_WINNING && isSacrifice(input.fenBefore, move, input.fenPrevious)) return done("brilliant");
 
   if (isBest) {
     const second = before.lines[1];
     const recapture = previous?.move.captured && previous.move.to === move.to;
-    if (second && !recapture && winAfter >= 30) {
-      const gap = winFor(before.lines[0].score, me) - winFor(second.score, me);
+    // Great: the only good move at a moment that matters.
+    if (second && !recapture && !mates && winAfter >= 30 && win(second.score) < ALREADY_WINNING) {
+      const gap = win(before.lines[0].score) - win(second.score);
       if (gap >= 15) return done("great");
     }
     return done("best");
@@ -238,10 +303,10 @@ export function classifyMove(input: ClassifyInput): Classified {
 
   const base = classByLoss(loss);
   if ((base === "mistake" || base === "blunder" || base === "inaccuracy") && previous) {
-    // The opponent just erred (gave away ≥10%), and this move hands it straight back.
+    // The opponent just erred (gave away ≥10%) and left a winning position, and this move lets much of it go.
     const oppGaveAway = previous.winBefore - previous.winAfter;
     const myWinBeforeTheirMove = 100 - previous.winBefore;
-    if (oppGaveAway >= 10 && loss >= 10 && winAfter >= myWinBeforeTheirMove - 5) return done("miss");
+    if (oppGaveAway >= 10 && loss >= 7 && winBefore >= 70 && winAfter >= myWinBeforeTheirMove - 5) return done("miss");
   }
   return done(base);
 }

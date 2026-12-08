@@ -11,7 +11,7 @@ import { recordAnalysis, savePendingGame, takePendingGame } from "@/lib/analysis
 import { useEngine } from "@/lib/engine/useEngine";
 import { START_FEN, describeStatus, getStatus, type MoveInput } from "@/lib/chess/moves";
 import { EMPTY_BOOK, loadBook, type OpeningBook } from "@/lib/analysis/book";
-import { CLASS_INFO, formatScore, winFor, type MoveClass, type PositionAnalysis, type Score } from "@/lib/analysis/classify";
+import { CLASS_INFO, formatScore, winFor, winSlope, type MoveClass, type PositionAnalysis, type Score } from "@/lib/analysis/classify";
 import { analysePosition, runReview, type GameReview } from "@/lib/analysis/review";
 import type { ParsedGame } from "@/lib/analysis/pgn";
 import { useAnalysisGame } from "./useAnalysisGame";
@@ -59,6 +59,9 @@ function formatLine(fen: string, sans: string[]): string {
     })
     .join(" ");
 }
+
+/** Rating from a PGN header ("819"; "?" and "-" mean unknown). */
+const ratingOf = (elo: string | undefined) => (elo && /^\d{3,4}$/.test(elo) ? Number(elo) : null);
 
 const arrowOf = (uci: string, color: string): Arrow => ({ startSquare: uci.slice(0, 2), endSquare: uci.slice(2, 4), color });
 
@@ -185,6 +188,7 @@ export function GameAnalysis() {
       const depth = DEPTHS.find((d) => d.id === depthId)!.depth;
       const data = await runReview(engine, g.startFen, g.main, book, {
         depth,
+        ratings: { w: ratingOf(g.headers.WhiteElo), b: ratingOf(g.headers.BlackElo) },
         signal: ctrl.signal,
         onProgress: (done, total) => {
           if (!ctrl.signal.aborted) setProgress({ done, total });
@@ -272,7 +276,7 @@ export function GameAnalysis() {
     if (!engine) return true;
     const depth = Math.min(14, rv?.depth ?? 12);
     analysePosition(engine, tried.fen, { depth, multipv: 1 }).then((a) => {
-      const loss = retryMove.winBefore - winFor(a.score, move.color);
+      const loss = retryMove.winBefore - winFor(a.score, move.color, winSlope(rv?.ratings[move.color]));
       setRetry((r) =>
         r && r.tried?.fen === tried.fen ? { ...r, verdict: loss <= 2 ? "right" : loss <= 6 ? "close" : "wrong" } : r,
       );

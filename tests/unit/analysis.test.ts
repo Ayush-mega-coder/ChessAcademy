@@ -11,6 +11,7 @@ import {
   moveAccuracy,
   phaseOf,
   winPercent,
+  winSlope,
   type PositionAnalysis,
   type Score,
 } from "@/lib/analysis/classify";
@@ -49,11 +50,19 @@ describe("win percentage and accuracy", () => {
   });
 
   it("gives perfect moves ~100 accuracy and big losses low accuracy", () => {
-    expect(moveAccuracy(60, 60)).toBeCloseTo(100, 0);
-    expect(moveAccuracy(80, 20)).toBeLessThan(10);
-    expect(gameAccuracy([100, 100])).toBeCloseTo(100);
-    expect(gameAccuracy([100, 10])!).toBeLessThan(55);
+    expect(moveAccuracy(0)).toBeCloseTo(100);
+    expect(moveAccuracy(60)).toBe(0);
+    expect(gameAccuracy([0, 0])).toBeCloseTo(100);
+    expect(gameAccuracy([0, 60])!).toBeLessThan(30); // a blunder costs more than a perfect move earns
+    expect(gameAccuracy([90, 90])).toBe(0);
     expect(gameAccuracy([])).toBeNull();
+  });
+
+  it("counts an advantage for less at lower ratings", () => {
+    const at = (rating?: number) => winPercent({ cp: 300 }, winSlope(rating));
+    expect(at(800)).toBeLessThan(at(1800));
+    expect(at(1800)).toBeLessThan(at(2400));
+    expect(at(undefined)).toBe(at(1200));
   });
 
   it("maps lost win% to classes", () => {
@@ -86,6 +95,31 @@ describe("sacrifice detection", () => {
     expect(isSacrifice(fen, new Chess(fen).move("Qf5"))).toBe(true); // the c8 bishop takes it
     expect(isSacrifice(fen, new Chess(fen).move("Qxf7+"))).toBe(true); // the king takes it
     expect(isSacrifice(fen, new Chess(fen).move("Qg3"))).toBe(false);
+  });
+});
+
+describe("not a sacrifice", () => {
+  const play = (moves: string) => {
+    const g = new Chess();
+    const list = moves.split(" ");
+    const last = list.pop()!;
+    let previous = g.fen();
+    for (const m of list) {
+      previous = g.fen();
+      g.move(m);
+    }
+    const fen = g.fen();
+    return isSacrifice(fen, new Chess(fen).move(last), previous);
+  };
+  it("a discovered attack that wins the queen if the piece is taken", () => {
+    expect(play("e4 d5 exd5 Qxd5 Nc3 Qa5 g3 Nf6 Bg2 c6 Nge2 Nbd7 O-O e5 d4 Bb4 dxe5 Nxe5 Bd2 O-O a3 Be7 Nd5")).toBe(false);
+  });
+  it("giving back one of two forked pieces", () => {
+    expect(play("e4 d6 Nf3 Nf6 Nc3 g6 d4 Bg7 Bc4 O-O Be3 Nxe4 Nxe4 d5 Bd3")).toBe(false);
+  });
+  it("a promoted pawn that is taken back", () => {
+    const fen = "r6k/1P6/8/8/8/8/8/2K5 w - - 0 1";
+    expect(isSacrifice(fen, new Chess(fen).move("b8=Q+"))).toBe(false);
   });
 });
 
@@ -183,6 +217,18 @@ describe("game review builder", () => {
   it("works without a book", () => {
     const r = buildReview(START_FEN, ["e4"], [pos({ cp: 20 }, [{ uci: "e2e4", score: { cp: 20 } }]), pos({ cp: 20 })], EMPTY_BOOK);
     expect(r.moves[0].cls).toBe("best");
+  });
+});
+
+/** A real 819 v 782 game, with the engine's depth-14 scores. Chess.com gave it 79.2 / 67.3. */
+describe("calibration against Chess.com", () => {
+  it("scores a real game close to Chess.com's accuracy", () => {
+    const game = JSON.parse(readFileSync("tests/fixtures/chesscom-review.json", "utf8")) as { sans: string[]; positions: PositionAnalysis[] };
+    const r = buildReview(START_FEN, game.sans, game.positions, EMPTY_BOOK, { w: 819, b: 782 });
+    expect(Math.abs(r.white.accuracy! - 79.2)).toBeLessThan(5);
+    expect(Math.abs(r.black.accuracy! - 67.3)).toBeLessThan(5);
+    expect([r.white.counts.brilliant, r.white.counts.great, r.white.counts.miss, r.white.counts.blunder]).toEqual([0, 1, 1, 0]);
+    expect([r.black.counts.brilliant, r.black.counts.great, r.black.counts.miss, r.black.counts.blunder]).toEqual([0, 0, 0, 1]);
   });
 });
 
