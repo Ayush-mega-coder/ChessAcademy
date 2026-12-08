@@ -1,5 +1,5 @@
 import { adminClient } from "@/lib/online/server";
-import { ADMIN_TZ, buildUserStats, isAdminEmail, type AdminStats, type AuthUserLite, type ProfileLite, type SiteStats } from "@/lib/stats/admin";
+import { ADMIN_TZ, buildUserStats, isAdminEmail, type AdminStats, type AnalysisStats, type AuthUserLite, type ProfileLite, type SiteStats } from "@/lib/stats/admin";
 
 /** Dashboard numbers for the site owner. Anyone else gets a plain 404. */
 export async function GET(request: Request) {
@@ -45,11 +45,16 @@ export async function GET(request: Request) {
   if (visits.error) notes.push("Visit tracking isn't set up yet: run supabase/migrations/0006_site_stats.sql in Supabase.");
   else site = visits.data as SiteStats;
 
+  const analysed = await sb.rpc("admin_analysis_stats", { days, tz });
+  if (analysed.error) notes.push("Analysed games aren't being counted yet: run supabase/migrations/0007_game_analyses.sql in Supabase.");
+  const analyses = analysed.error ? null : (analysed.data as AnalysisStats);
+
   const body: AdminStats = {
     days,
     generatedAt: new Date().toISOString(),
     users: buildUserStats(users, ((profiles.data ?? []) as unknown as ProfileLite[]).map((p) => ({ ...p, solved: Number(p.solved ?? 0) || 0 })), ((games.data ?? []) as { played_at: string }[]).map((g) => g.played_at), { days, tz }),
     site,
+    analyses,
     notes,
   };
   return Response.json(body, { headers: { "cache-control": "no-store" } });

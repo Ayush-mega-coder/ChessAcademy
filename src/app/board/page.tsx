@@ -14,7 +14,7 @@ export default function BoardPage() {
       <PageHeader
         eyebrow="Analysis board"
         title="Analyse your games"
-        description="Paste a PGN or pull in your Chess.com or Lichess games, then get a move-by-move report from Stockfish — or just explore any position with the live engine."
+        description="Paste a PGN or pull in your Chess.com or Lichess games, then get a move-by-move report from Stockfish — or just explore any position with the live engine. Free with an account."
       />
       <div className="mt-8">
         <GameAnalysis />

@@ -109,7 +109,7 @@ export function AdminDashboard() {
       ))}
 
       {!data ? (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-ink-700/40" />)}</div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">{Array.from({ length: 9 }, (_, i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-ink-700/40" />)}</div>
       ) : (
         <Body data={data} />
       )}
@@ -120,6 +120,7 @@ export function AdminDashboard() {
 function Body({ data }: { data: AdminStats }) {
   const u = data.users;
   const s = data.site;
+  const a = data.analyses;
   const range = `last ${data.days} days`;
   const kpis: { label: string; value: ReactNode; sub: string }[] = [
     { label: "Players", value: u.players, sub: `+${u.newToday} today` },
@@ -130,13 +131,14 @@ function Body({ data }: { data: AdminStats }) {
     { label: "Visits", value: s ? s.visits : "—", sub: s ? `${s.visitors} unique visitors · ${s.pageViews} page views` : range },
     { label: "Avg time per visit", value: s ? formatDuration(s.avgSeconds) : "—", sub: s ? `${s.totalHours} h on the site in total` : range },
     { label: "Games played", value: u.gamesInRange, sub: `${u.puzzlesSolved} puzzles solved (all time)` },
+    { label: "Games analysed", value: a ? a.inRange : "—", sub: a ? `${range} · ${a.today} today · ${a.total} all time` : "needs migration 0007" },
   ];
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         {kpis.map((k) => (
-          <div key={k.label} className="glass rounded-2xl p-4 sm:p-5" data-testid={`kpi-${k.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}>
+          <div key={k.label} className="glass rounded-2xl p-4 last:col-span-2 sm:p-5 lg:last:col-span-1" data-testid={`kpi-${k.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}>
             <p className="text-xs font-medium text-fog-400">{k.label}</p>
             <p className="mt-2 font-display text-2xl font-semibold tabular-nums text-fog-50 sm:text-3xl">{k.value}</p>
             <p className="mt-1 text-xs text-fog-400">{k.sub}</p>
@@ -144,7 +146,7 @@ function Body({ data }: { data: AdminStats }) {
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Visits per day">
           {s ? <BarChart data={s.daily.map((d) => ({ day: d.day, value: d.visits }))} unit={["visit", "visits"]} testId="chart-visits" /> : <Empty>Run migration 0006 to start counting visits.</Empty>}
         </Panel>
@@ -153,6 +155,9 @@ function Body({ data }: { data: AdminStats }) {
         </Panel>
         <Panel title="Games per day">
           <BarChart data={u.gamesDaily} unit={["game", "games"]} testId="chart-games" />
+        </Panel>
+        <Panel title="Games analysed per day">
+          {a ? <BarChart data={a.daily} unit={["game", "games"]} testId="chart-analyses" /> : <Empty>Run migration 0007 to start counting analysed games.</Empty>}
         </Panel>
       </div>
 
