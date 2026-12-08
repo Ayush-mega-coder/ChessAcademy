@@ -7,6 +7,7 @@ import { Footer } from "@/components/layout/Footer";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { VisitTracker } from "@/components/layout/VisitTracker";
 import { InAppBrowserNotice } from "@/components/layout/InAppBrowserNotice";
+import { SignInReturn } from "@/components/account/SignInReturn";
 import { VISIT_SCRIPT_URL } from "@/lib/stats/visitScript";
 import "./globals.css";
 
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           <Navbar />
         </Suspense>
+        <SignInReturn />
         <InAppBrowserNotice />
         <main className="flex-1">{children}</main>
         <Footer />

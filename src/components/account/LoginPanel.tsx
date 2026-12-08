@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { accountActions, useAccount } from "@/lib/account/account";
+import { DEFAULT_RETURN, safePath } from "@/lib/account/returnTo";
 import { Button } from "@/components/ui/Button";
 
 export function LoginPanel() {
   const account = useAccount();
   const router = useRouter();
-  const next = useSearchParams().get("next") || "/profile";
+  const next = safePath(useSearchParams().get("next")) ?? DEFAULT_RETURN;
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
