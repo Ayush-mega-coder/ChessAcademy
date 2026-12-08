@@ -1,4 +1,4 @@
-/** Shared checks for visit tracking (used by the browser tracker and the /api/track route). */
+/** Shared checks for visit tracking (used by the browser tracker and the /api/visit route). */
 
 export interface TrackEvent {
   /** Anonymous visitor id (random, kept in this browser). */

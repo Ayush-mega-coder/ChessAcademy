@@ -1,7 +1,7 @@
 -- Visit tracking for the /admin dashboard. Run once in the Supabase SQL editor, after 0001–0005.
 -- Safe to run more than once.
 --
--- The website's /api/track route writes here with the server-only secret key; the browser can't
+-- The website's /api/visit route writes here with the server-only secret key; the browser can't
 -- read or write this table (row-level security on, no policies). Visitors who aren't signed in are an
 -- anonymous random id; no IP addresses or names are stored.
 
@@ -23,6 +23,8 @@ create index if not exists site_events_session_idx on public.site_events (sessio
 
 alter table public.site_events enable row level security;
 revoke all on public.site_events from anon, authenticated;
+grant usage on schema public to service_role;
+grant select, insert on public.site_events to service_role;
 
 -- All visit numbers for the dashboard in one call. `tz` buckets days in the owner's time zone.
 create or replace function public.admin_site_stats(days integer default 30, tz text default 'Asia/Kolkata')

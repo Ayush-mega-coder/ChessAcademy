@@ -15,6 +15,9 @@ and the most active players. Only the emails you list can open it; for everyone 
 
 Sign-up and login numbers work straight away (they come from Supabase). Visit numbers start counting after step 1.
 
+If visits stay at 0, run [`supabase/migrations/0008_visit_permissions.sql`](../supabase/migrations/0008_visit_permissions.sql)
+(needed if 0006 was run before December 8, 2026). The dashboard shows a yellow note when visits can't be saved.
+
 ## Games analysed
 
 Run [`supabase/migrations/0007_game_analyses.sql`](../supabase/migrations/0007_game_analyses.sql) the same way as step 1.
@@ -27,6 +30,8 @@ and game. Only a fingerprint of the moves is stored.
   (a new tab is also a new visit).
 - **Time on site**: while a tab is visible and was used in the last 5 minutes, the page sends a "still here" ping every
   30 seconds. A visit lasts from its first page view to its last ping (capped at 4 hours).
-- Signed-in visitors' page views are linked to their account. No IP addresses, names or page contents are stored.
+- The first page view is sent by a tiny script at the top of the page, before the rest loads, so a one-second visit counts.
+- **Page views** go up every time a page is opened or reloaded.
+- Visits aren't linked to accounts. No IP addresses, names or page contents are stored.
 - `/admin` and sign-in pages aren't counted.
 - To keep only a year of visits, run the `delete` line at the bottom of the migration now and then.
