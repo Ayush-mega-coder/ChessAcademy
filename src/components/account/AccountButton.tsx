@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
-import { startAccount, useAccount } from "@/lib/account/account";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { accountActions, startAccount, useAccount } from "@/lib/account/account";
 import { Avatar } from "./Avatar";
 
-/** Sign-in button or the player's avatar, for the top bar. Also starts the account session. */
+/** Sign-in button or the player's account menu, for the top bar. Also starts the account session. */
 export function AccountButton() {
   const account = useAccount();
   useEffect(() => startAccount(), []);
@@ -19,10 +20,89 @@ export function AccountButton() {
       </Link>
     );
   }
-  const p = account.profile;
+  return <AccountMenu />;
+}
+
+/** The player's picture; tapping it opens a small menu with their profile and Sign out. */
+function AccountMenu() {
+  const { profile: p, email } = useAccount();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const name = p?.display_name || p?.username || "Me";
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const signOut = async () => {
+    setBusy(true);
+    try {
+      await accountActions.signOut();
+      router.replace("/");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const item = "block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium transition hover:bg-white/5 disabled:opacity-50";
   return (
-    <Link href={p ? `/u/${p.username}` : "/settings"} className="rounded-full transition hover:ring-2 hover:ring-azure-400/50" aria-label="Your profile" data-testid="account-avatar">
-      <Avatar url={p?.avatar_url} name={p?.display_name || p?.username || "Me"} size={36} />
-    </Link>
+    <div
+      ref={root}
+      className="relative shrink-0"
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
+      <button
+        ref={button}
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className={`block rounded-full transition hover:ring-2 hover:ring-azure-400/50 ${open ? "ring-2 ring-azure-400/70" : ""}`}
+        aria-label="Your account"
+        aria-expanded={open}
+        aria-controls="account-menu"
+        data-testid="account-avatar"
+      >
+        <Avatar url={p?.avatar_url} name={name} size={36} />
+      </button>
+      {open && (
+        <div id="account-menu" className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl bg-ink-800 p-2 shadow-2xl shadow-black/60 ring-1 ring-white/10 animate-pop" data-testid="account-menu">
+          <div className="border-b border-white/10 px-3 pb-2.5 pt-1.5">
+            <p className="truncate text-sm font-semibold text-fog-50">{name}</p>
+            {email && <p className="truncate text-xs text-fog-400">{email}</p>}
+          </div>
+          <div className="pt-1.5">
+            {p && (
+              <Link href={`/u/${p.username}`} onClick={() => setOpen(false)} className={`${item} text-fog-100`}>
+                View profile
+              </Link>
+            )}
+            <Link href="/settings" onClick={() => setOpen(false)} className={`${item} text-fog-100`}>
+              Edit profile
+            </Link>
+            <button type="button" onClick={() => void signOut()} disabled={busy} className={`${item} text-danger`} data-testid="sign-out">
+              {busy ? "Signing out…" : "Sign out"}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

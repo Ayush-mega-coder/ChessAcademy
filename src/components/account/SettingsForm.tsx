@@ -91,16 +91,6 @@ function Form() {
         </div>
       </form>
 
-      <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-6">
-        <div>
-          <p className="font-semibold text-fog-50">Sign out</p>
-          <p className="text-sm text-fog-400">Your progress stays in your account.</p>
-        </div>
-        <Button variant="secondary" onClick={() => accountActions.signOut().then(() => router.replace("/"))} data-testid="sign-out">
-          Sign out
-        </Button>
-      </div>
-
       <div className="rounded-2xl bg-danger/5 p-6 ring-1 ring-danger/25">
         <p className="font-semibold text-danger">Delete account</p>
         <p className="mt-1 text-sm text-fog-300">This permanently deletes your profile, progress and game history. Type <strong>{p.username}</strong> to confirm.</p>
