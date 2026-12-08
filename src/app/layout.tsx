@@ -7,6 +7,7 @@ import { Footer } from "@/components/layout/Footer";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { VisitTracker } from "@/components/layout/VisitTracker";
 import { InAppBrowserNotice } from "@/components/layout/InAppBrowserNotice";
+import { VISIT_SCRIPT_URL } from "@/lib/stats/visitScript";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -31,6 +32,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${display.variable} h-full antialiased`}>
+      <head>
+        {/* async: an ordinary inline script would wait for the stylesheets, and miss people who leave at once. */}
+        <script async src={VISIT_SCRIPT_URL} />
+      </head>
       <body className="flex min-h-full flex-col pb-16 font-sans lg:pb-0">
         {/* The menus read the current URL; Suspense lets pages with runtime URLs (e.g. /u/name) still prerender. */}
         <Suspense

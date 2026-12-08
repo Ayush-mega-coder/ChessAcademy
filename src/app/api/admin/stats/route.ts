@@ -43,7 +43,14 @@ export async function GET(request: Request) {
   let site: SiteStats | null = null;
   const visits = await sb.rpc("admin_site_stats", { days, tz });
   if (visits.error) notes.push("Visit tracking isn't set up yet: run supabase/migrations/0006_site_stats.sql in Supabase.");
-  else site = visits.data as SiteStats;
+  else {
+    site = visits.data as SiteStats;
+    // Try to save a row the table's own rules reject: nothing is stored, but the error tells whether saving is allowed.
+    const { error } = await sb.from("site_events").insert({ visitor_id: "check", session_id: "check", kind: "check", path: "/" });
+    if (error && error.code !== "23514") {
+      notes.push(`Visits can't be saved (${error.message}). Run supabase/migrations/0008_visit_permissions.sql in Supabase.`);
+    }
+  }
 
   const analysed = await sb.rpc("admin_analysis_stats", { days, tz });
   if (analysed.error) notes.push("Analysed games aren't being counted yet: run supabase/migrations/0007_game_analyses.sql in Supabase.");
