@@ -1,4 +1,4 @@
-# 64 Squares Chess Academy — Build Plan
+# 64 Squares — Build Plan
 
 ## 1. Inspection summary
 
