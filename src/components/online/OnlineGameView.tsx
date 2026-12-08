@@ -5,6 +5,9 @@ import { use, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChessBoard } from "@/components/board/ChessBoard";
 import { MoveList } from "@/components/board/MoveList";
+import { MoveNav } from "@/components/board/MoveNav";
+import { useMoveBrowser } from "@/components/board/useMoveBrowser";
+import { usePremove } from "@/components/board/usePremove";
 import { Avatar } from "@/components/account/Avatar";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -112,8 +115,7 @@ function LiveGame({ game, players, offset, connected, userId, accountLoading, on
   const showPending = pending && pending.ply === game.moves.length;
   const sans = useMemo(() => (showPending ? [...game.moves, pending.san] : game.moves), [game.moves, showPending, pending]);
   const chess = useMemo(() => buildGame(game.start_fen, sans), [game.start_fen, sans]);
-  const history = chess.history({ verbose: true });
-  const last = history[history.length - 1];
+  const browser = useMoveBrowser(game.start_fen, sans);
   const turn = sideToMove({ start_fen: game.start_fen, moves: sans });
   const active = game.status === "active";
   const myTurn = active && me !== null && turn === me && !showPending;
@@ -179,6 +181,9 @@ function LiveGame({ game, players, offset, connected, userId, accountLoading, on
     });
     return true;
   };
+
+  const waiting = active && me !== null && turn !== me;
+  const { premove, setPremove } = usePremove({ ply: sans.length, waiting, myTurn, play: onMove });
 
   const inviteUrl = typeof window === "undefined" ? `/g/${game.id}` : `${window.location.origin}/g/${game.id}`;
   const copy = async (what: "link" | "pgn") => {
@@ -279,14 +284,17 @@ function LiveGame({ game, players, offset, connected, userId, accountLoading, on
         {playerBar(opposite(bottomColor))}
         <ChessBoard
           id="online"
-          fen={chess.fen()}
+          fen={browser.fen}
           orientation={orientation}
-          interactive={myTurn}
+          interactive={myTurn && browser.live}
           movableColor={me ?? undefined}
-          lastMove={last ? { from: last.from, to: last.to } : null}
+          lastMove={browser.lastMove}
+          premove={browser.live ? premove : null}
+          onPremove={waiting && browser.live ? setPremove : undefined}
           onMove={onMove}
         />
         {playerBar(bottomColor)}
+        <MoveNav ply={browser.ply} total={browser.total} goTo={browser.goTo} premove={premove} canPremove={waiting} onCancelPremove={() => setPremove(null)} />
         <div className="flex flex-wrap items-center gap-2 pt-1">
           {active && me && !confirmResign && (
             <>
@@ -417,6 +425,8 @@ function LiveGame({ game, players, offset, connected, userId, accountLoading, on
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-fog-400">Moves</p>
           <MoveList
             sans={sans}
+            activeIndex={browser.ply - 1}
+            onSelect={(i) => browser.goTo(i + 1)}
             startsWithBlack={game.start_fen.split(" ")[1] === "b"}
             firstMoveNumber={Number(game.start_fen.split(" ")[5] ?? 1)}
             className="mt-2 max-h-72"

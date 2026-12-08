@@ -6,6 +6,9 @@ import { Chess } from "chess.js";
 import type { Arrow } from "react-chessboard";
 import { ChessBoard } from "@/components/board/ChessBoard";
 import { MoveList } from "@/components/board/MoveList";
+import { MoveNav } from "@/components/board/MoveNav";
+import { useMoveBrowser } from "@/components/board/useMoveBrowser";
+import { usePremove } from "@/components/board/usePremove";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { START_FEN, describeStatus, type MoveInput } from "@/lib/chess/moves";
@@ -236,6 +239,10 @@ function GameView({ settings, onRematch, onNewGame }: { settings: Settings; onRe
     return m !== null;
   };
 
+  const browser = useMoveBrowser(startFen, g.sans);
+  const waiting = !finished && g.engineTurn;
+  const { premove, setPremove } = usePremove({ ply: g.sans.length, waiting, myTurn: !finished && !g.engineTurn, play: onMove });
+
   const askHint = async () => {
     const engine = engineRef.current;
     if (!engine || g.engineTurn || finished) return;
@@ -261,7 +268,7 @@ function GameView({ settings, onRematch, onNewGame }: { settings: Settings; onRe
 
   const startParts = startFen.split(" ");
   const engineName = `Stockfish · ${level.label}`;
-  const arrows = hint && hint.fen === g.fen ? [hint.arrow] : [];
+  const arrows = hint && browser.live && hint.fen === g.fen ? [hint.arrow] : [];
 
   const playerBar = (who: "user" | "engine") => {
     const color = who === "user" ? userColor : userColor === "w" ? "b" : "w";
@@ -288,21 +295,25 @@ function GameView({ settings, onRematch, onNewGame }: { settings: Settings; onRe
         {playerBar(orientation === (userColor === "w" ? "white" : "black") ? "engine" : "user")}
         <ChessBoard
           id="play"
-          fen={g.fen}
+          fen={browser.fen}
           orientation={orientation}
-          interactive={!finished && !g.engineTurn}
+          interactive={!finished && !g.engineTurn && browser.live}
           movableColor={userColor}
-          lastMove={g.lastMove}
+          lastMove={browser.lastMove}
+          premove={browser.live ? premove : null}
+          onPremove={waiting && browser.live ? setPremove : undefined}
           arrows={arrows}
           onMove={onMove}
         />
         {playerBar(orientation === (userColor === "w" ? "white" : "black") ? "user" : "engine")}
+        <MoveNav ply={browser.ply} total={browser.total} goTo={browser.goTo} premove={premove} canPremove={waiting} onCancelPremove={() => setPremove(null)} />
         {!finished && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <Button
               variant="secondary"
               size="sm"
               onClick={() => {
+                setPremove(null);
                 g.takeBack();
                 setTakebacks((t) => t + 1);
                 setHint(null);
@@ -368,6 +379,8 @@ function GameView({ settings, onRematch, onNewGame }: { settings: Settings; onRe
           </div>
           <MoveList
             sans={g.sans}
+            activeIndex={browser.ply - 1}
+            onSelect={(i) => browser.goTo(i + 1)}
             startsWithBlack={startParts[1] === "b"}
             firstMoveNumber={Number(startParts[5] ?? 1)}
             className="mt-2 max-h-72"

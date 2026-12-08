@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { Chess, type Square } from "chess.js";
 import { Chessboard, type Arrow, type PieceDropHandlerArgs, type SquareHandlerArgs, type PieceHandlerArgs } from "react-chessboard";
 import { checkedKingSquare, isPromotionMove, type MoveInput, type PromotionPiece } from "@/lib/chess/moves";
+import { isPremovePromotion, premoveTargets } from "@/lib/chess/premove";
 import { PromotionPicker } from "./PromotionPicker";
 import { playSound } from "@/lib/sound/sounds";
 import { findTransition, soundForMove, soundForTransition } from "@/lib/sound/moveSound";
@@ -23,6 +24,12 @@ export interface ChessBoardProps {
   interactive?: boolean;
   /** Restrict moving to one colour (e.g. the puzzle solver). Defaults to the side to move. */
   movableColor?: "w" | "b";
+  /**
+   * Turns on premoves: called when `movableColor` picks a move during the opponent's turn, or with
+   * null to cancel it. The parent keeps the premove and plays it when the turn comes.
+   */
+  onPremove?: (move: MoveInput | null) => void;
+  premove?: MoveInput | null;
   lastMove?: { from: string; to: string } | null;
   highlights?: Partial<Record<string, HighlightKind>>;
   arrows?: Arrow[];
@@ -43,6 +50,7 @@ const HIGHLIGHT_STYLES: Record<HighlightKind, CSSProperties> = {
 };
 
 const LAST_MOVE_STYLE: CSSProperties = { background: "rgba(110, 157, 255, 0.38)" };
+const PREMOVE_STYLE: CSSProperties = { background: "rgba(235, 97, 80, 0.7)" };
 const SELECTED_STYLE: CSSProperties = { background: "rgba(74, 127, 255, 0.6)" };
 const CHECK_STYLE: CSSProperties = {
   background: "radial-gradient(circle, rgba(255, 70, 90, 0.95) 0%, rgba(255, 70, 90, 0.55) 40%, rgba(255, 70, 90, 0) 75%)",
@@ -70,6 +78,8 @@ export function ChessBoard({
   onMove,
   interactive = true,
   movableColor,
+  onPremove,
+  premove,
   lastMove,
   highlights,
   arrows,
@@ -80,20 +90,29 @@ export function ChessBoard({
   sound = true,
 }: ChessBoardProps) {
   const game = useMemo(() => safeGame(fen), [fen]);
-  // Selection is tied to the FEN it was made in, so it clears itself when the position changes.
-  const [selection, setSelection] = useState<{ fen: string; square: Square } | null>(null);
-  const [pending, setPending] = useState<{ fen: string; from: Square; to: Square } | null>(null);
-
-  const selected = selection?.fen === fen ? selection.square : null;
-  const pendingPromotion = pending?.fen === fen ? pending : null;
   const turn = game.turn();
+  const premoving = Boolean(onPremove && movableColor && movableColor !== turn && !game.isGameOver());
   const canMoveColor = (color: "w" | "b") =>
-    interactive && !game.isGameOver() && color === turn && (!movableColor || movableColor === color);
+    premoving ? color === movableColor : interactive && !game.isGameOver() && color === turn && (!movableColor || movableColor === color);
+  const pieceColorAt = (square: Square): "w" | "b" | null => game.get(square)?.color ?? null;
+  // `early`: picked during the opponent's turn. It survives their move, so a premove can be finished as a normal move.
+  const stillMine = (square: Square) => {
+    const color = pieceColorAt(square);
+    return color !== null && canMoveColor(color);
+  };
 
-  const legalTargets = useMemo(() => {
+  // Selection is tied to the FEN it was made in, so it clears itself when the position changes.
+  const [selection, setSelection] = useState<{ fen: string; square: Square; early?: boolean } | null>(null);
+  const [pending, setPending] = useState<{ fen: string; from: Square; to: Square; early?: boolean } | null>(null);
+
+  const selected = selection && (selection.fen === fen || (selection.early && stillMine(selection.square))) ? selection.square : null;
+  const pendingPromotion = pending && (pending.fen === fen || (pending.early && stillMine(pending.from))) ? pending : null;
+
+  const targets = useMemo(() => {
     if (!selected) return [];
-    return game.moves({ square: selected, verbose: true });
-  }, [game, selected]);
+    if (premoving) return premoveTargets(game, selected).map((to) => ({ to, capture: Boolean(game.get(to)) }));
+    return game.moves({ square: selected, verbose: true }).map((m) => ({ to: m.to, capture: Boolean(game.get(m.to)) || m.isEnPassant() }));
+  }, [game, selected, premoving]);
 
   // Sounds: whenever the shown position changes by exactly one move (played, received or
   // stepped through), play the matching sound. Jumps such as loading a new puzzle stay silent.
@@ -113,12 +132,26 @@ export function ChessBoard({
 
   const commit = (from: Square, to: Square, promotion?: PromotionPiece): boolean => {
     setSelection(null);
+    if (premoving) {
+      onPremove?.({ from, to, promotion });
+      return false; // the piece stays put until the premove is played
+    }
     if (!onMove) return false;
     userMove.current = { fen, from, to };
     return onMove({ from, to, promotion });
   };
 
   const attempt = (from: Square, to: Square): boolean => {
+    if (premoving) {
+      if (!premoveTargets(game, from).includes(to)) return false;
+      if (isPremovePromotion(game, from, to)) {
+        setSelection(null);
+        if (premove) onPremove?.(null); // replaced by the one being chosen
+        setPending({ fen, from, to, early: true });
+        return false;
+      }
+      return commit(from, to);
+    }
     const legal = game.moves({ square: from, verbose: true }).some((m) => m.to === to);
     if (!legal) {
       if (sound) playSound("illegal");
@@ -132,18 +165,16 @@ export function ChessBoard({
     return commit(from, to);
   };
 
-  const pieceColorAt = (square: Square): "w" | "b" | null => game.get(square)?.color ?? null;
-
   const handleSquareClick = ({ square }: SquareHandlerArgs) => {
-    if (!interactive) return;
+    if (!interactive && !premoving) return;
     const sq = square as Square;
-    if (selected && sq !== selected && legalTargets.some((m) => m.to === sq)) {
+    if (selected && sq !== selected && targets.some((m) => m.to === sq)) {
       attempt(selected, sq);
       return;
     }
-    const color = pieceColorAt(sq);
-    if (color && canMoveColor(color)) {
-      setSelection(sq === selected ? null : { fen, square: sq });
+    if (premoving && premove) onPremove?.(null); // a click anywhere else cancels it
+    if (stillMine(sq)) {
+      setSelection(sq === selected ? null : { fen, square: sq, early: premoving });
     } else {
       setSelection(null);
     }
@@ -174,12 +205,16 @@ export function ChessBoard({
     if (highlights) {
       for (const [sq, kind] of Object.entries(highlights)) if (kind) add(sq, HIGHLIGHT_STYLES[kind]);
     }
+    if (premove) {
+      add(premove.from, PREMOVE_STYLE);
+      add(premove.to, PREMOVE_STYLE);
+    }
     if (selected) {
       add(selected, SELECTED_STYLE);
-      for (const m of legalTargets) add(m.to, game.get(m.to) || m.isEnPassant() ? CAPTURE_STYLE : DOT_STYLE);
+      for (const m of targets) add(m.to, m.capture ? CAPTURE_STYLE : DOT_STYLE);
     }
     return styles;
-  }, [game, lastMove, highlights, selected, legalTargets]);
+  }, [game, lastMove, highlights, selected, targets, premove]);
 
   const renderSquare = useCallback(
     ({ square, children }: { square: string; children?: ReactNode }) => (
@@ -209,7 +244,8 @@ export function ChessBoard({
           onPieceDrop: handleDrop,
           onSquareClick: handleSquareClick,
           canDragPiece: canDrag,
-          allowDragging: interactive,
+          onSquareRightClick: premoving && premove ? () => onPremove?.(null) : undefined,
+          allowDragging: interactive || premoving,
           squareStyles,
           squareRenderer: badge ? renderSquare : undefined,
           arrows: arrows ?? [],
@@ -225,7 +261,7 @@ export function ChessBoard({
       />
       {pendingPromotion && (
         <PromotionPicker
-          color={turn}
+          color={pieceColorAt(pendingPromotion.from) ?? turn}
           onCancel={() => setPending(null)}
           onSelect={(piece) => {
             setPending(null);
