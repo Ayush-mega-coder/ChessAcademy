@@ -191,8 +191,31 @@ function netCost(game: Chess, square: Square): number {
   return worst;
 }
 
+/** The most material (2+ for a real piece) the side that just moved can lose to one capture. */
+function worstLoss(game: Chess, owner: Color): number {
+  let worst = 0;
+  const targets = new Set(game.moves({ verbose: true }).filter((m) => m.captured && m.captured !== "p").map((m) => m.to));
+  for (const square of targets) {
+    const now = exposure(game, square, owner);
+    if (now > worst) worst = Math.max(worst, Math.min(now, netCost(game, square)));
+  }
+  return worst;
+}
+
 /**
- * True when the move gives material away: the moved piece, another piece the move stopped
+ * True when some other legal move would have kept the material. A king stepping out of a forking
+ * check, for example, loses a piece whatever it does: that isn't a sacrifice.
+ */
+function couldKeepMaterial(fen: string, played: Pick<Move, "from" | "to" | "promotion" | "color">): boolean {
+  return new Chess(fen).moves({ verbose: true }).some((m) => {
+    if (m.from === played.from && m.to === played.to && m.promotion === played.promotion) return false;
+    const gained = m.captured ? PIECE_VALUE[m.captured] : 0;
+    return worstLoss(new Chess(m.after), played.color) - gained < 2;
+  });
+}
+
+/**
+ * True when the move gives material away by choice: the moved piece, another piece the move stopped
  * protecting, or an attacked piece the move ignores, can be won for less than it is worth.
  * `fenReference` is the position before the opponent's last move (defaults to `fenBefore`):
  * a piece the opponent could already have taken there, and chose not to, doesn't count —
@@ -233,7 +256,7 @@ export function isSacrifice(
       worst = Math.max(worst, Math.min(now, netCost(after, p.square)));
     }
   }
-  return worst - gained >= 2;
+  return worst - gained >= 2 && couldKeepMaterial(fenBefore, move);
 }
 
 export interface ClassifyInput {
@@ -264,6 +287,8 @@ export interface Classified {
 
 /** Win% from which a position counts as won whatever is played. */
 const ALREADY_WINNING = 85;
+/** A sacrifice isn't brilliant when another move already kept this big a lead (centipawns: a piece ahead). */
+const WINNING_WITHOUT_IT = 300;
 
 /** Labels one move. Win percentages are from the mover's point of view. */
 export function classifyMove(input: ClassifyInput): Classified {
@@ -288,7 +313,7 @@ export function classifyMove(input: ClassifyInput): Classified {
   // The best alternative to the move played.
   const other = before.lines.find((l) => l.uci !== uci);
   // Brilliant: a good piece sacrifice, not a bad position afterwards, and not already winning without it.
-  if (good && !mates && winAfter >= 50 && other && win(other.score) < ALREADY_WINNING && isSacrifice(input.fenBefore, move, input.fenPrevious)) return done("brilliant");
+  if (good && !mates && winAfter >= 50 && other && scoreToCp(other.score) * (me === "w" ? 1 : -1) < WINNING_WITHOUT_IT && isSacrifice(input.fenBefore, move, input.fenPrevious)) return done("brilliant");
 
   if (isBest) {
     const second = before.lines[1];
