@@ -10,6 +10,7 @@ import { createDefaultProgress, type ProgressData } from "@/lib/progress/types";
 import { currentStreak } from "@/lib/progress/selectors";
 import { todayKey } from "@/lib/progress/dates";
 import { displayElo } from "@/lib/rating/elo";
+import { DEFAULT_RETURN, isStraySignIn, saveReturnTo } from "./returnTo";
 
 export interface AccountState {
   /** "loading" until Supabase has told us whether someone is signed in. */
@@ -27,6 +28,14 @@ const INITIAL: AccountState = { status: accountsEnabled ? "loading" : "disabled"
 let state: AccountState = INITIAL;
 const listeners = new Set<() => void>();
 let started = false;
+let straySignIn = false;
+
+/** True once if this page load finished a sign-in outside /auth/callback. */
+export function takeStraySignIn() {
+  const was = straySignIn;
+  straySignIn = false;
+  return was;
+}
 
 function set(patch: Partial<AccountState>) {
   state = { ...state, ...patch };
@@ -160,6 +169,8 @@ async function onSession(session: Session | null) {
 export function startAccount() {
   if (started || typeof window === "undefined") return;
   started = true;
+  // Looked at now: Supabase removes the code from the address once it has used it.
+  straySignIn = isStraySignIn(window.location.pathname, window.location.search);
   const sb = supabase();
   if (!sb) return;
   sb.auth.onAuthStateChange((event, session) => {
@@ -257,21 +268,24 @@ export function useAccount(): AccountState {
   );
 }
 
-function redirectTo(path: string) {
-  return `${window.location.origin}${path}`;
+/** Must stay free of query parameters so it matches Supabase's Redirect URLs list exactly (see returnTo.ts). */
+function callbackUrl() {
+  return `${window.location.origin}/auth/callback`;
 }
 
 export const accountActions = {
-  async signInWithGoogle(next = "/profile") {
+  async signInWithGoogle(next = DEFAULT_RETURN) {
     const sb = supabase();
     if (!sb) return { error: "Accounts are not set up yet." };
-    const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo(`/auth/callback?next=${encodeURIComponent(next)}`) } });
+    saveReturnTo(next);
+    const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: callbackUrl() } });
     return { error: error?.message ?? null };
   },
-  async signInWithEmail(email: string, next = "/profile") {
+  async signInWithEmail(email: string, next = DEFAULT_RETURN) {
     const sb = supabase();
     if (!sb) return { error: "Accounts are not set up yet." };
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo(`/auth/callback?next=${encodeURIComponent(next)}`) } });
+    saveReturnTo(next);
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: callbackUrl() } });
     return { error: error?.message ?? null };
   },
   async signOut() {
