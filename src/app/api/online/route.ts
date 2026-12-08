@@ -30,8 +30,14 @@ export async function POST(request: Request) {
 
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return error(401, "Please sign in to play online.");
-  const { data: auth } = await sb.auth.getUser(token);
-  const user = auth?.user;
+  const gameId = String(body.gameId ?? "");
+  // Speed matters here (the other player is waiting), so the sign-in and the game are looked up together.
+  // getClaims checks the token's signature on this server when the project uses signing keys, and asks Supabase otherwise.
+  const [{ data: auth }, found] = await Promise.all([
+    sb.auth.getClaims(token),
+    ACTIONS.has(action as OnlineAction["type"]) && UUID_RE.test(gameId) ? sb.from("online_games").select("*").eq("id", gameId).maybeSingle<OnlineGameRow>() : null,
+  ]);
+  const user = auth?.claims.sub ? { id: auth.claims.sub } : null;
   if (!user) return error(401, "Your sign-in has expired. Please sign in again.");
 
   if (action === "create") {
@@ -53,10 +59,9 @@ export async function POST(request: Request) {
   }
 
   if (!ACTIONS.has(action as OnlineAction["type"])) return error(400, "Unknown action.");
-  const gameId = String(body.gameId ?? "");
   if (!UUID_RE.test(gameId)) return error(400, "Bad game id.");
 
-  const { data: game } = await sb.from("online_games").select("*").eq("id", gameId).maybeSingle<OnlineGameRow>();
+  const game = found?.data;
   if (!game) return error(404, "Game not found.");
 
   const act = (action === "move" ? { type: "move", ply: Number(body.ply), move: String(body.move ?? "") } : { type: action }) as OnlineAction;

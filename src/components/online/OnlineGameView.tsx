@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { use, useEffect, useMemo, useRef, useState } from "react";
+import { use, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChessBoard } from "@/components/board/ChessBoard";
 import { MoveList } from "@/components/board/MoveList";
@@ -13,7 +13,7 @@ import { Button, LinkButton } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { accountsEnabled } from "@/lib/account/supabase";
 import { useAccount } from "@/lib/account/account";
-import { tryMove, toUci, type MoveInput } from "@/lib/chess/moves";
+import { tryMove, type MoveInput } from "@/lib/chess/moves";
 import { callOnline, useOnlineGame, type PlayerInfo } from "@/lib/online/client";
 import { playSound } from "@/lib/sound/sounds";
 import { progressActions } from "@/lib/progress/useProgress";
@@ -28,7 +28,10 @@ import {
   formatClock,
   gamePgn,
   opposite,
+  readyToSend,
   sideToMove,
+  withAhead,
+  type AheadMove,
   type Color,
   type OnlineGameRow,
 } from "@/lib/online/rules";
@@ -51,7 +54,7 @@ export function OnlineGameView({ params }: { params: Promise<{ id: string }> }) 
 function OnlineGame({ id }: { id: string }) {
   const account = useAccount();
   const router = useRouter();
-  const { game, load, players, offset, connected, accept, refetch } = useOnlineGame(id);
+  const { game, load, players, offset, connected, accept, refetch, ahead, playAhead, dropAhead, tell } = useOnlineGame(id);
 
   if (load === "missing") {
     return (
@@ -84,6 +87,10 @@ function OnlineGame({ id }: { id: string }) {
       accountLoading={account.status === "loading"}
       onUpdate={accept}
       onRefetch={refetch}
+      ahead={ahead}
+      onPlayAhead={playAhead}
+      onDropAhead={dropAhead}
+      onTell={tell}
       onNavigate={(path) => router.push(path)}
     />
   );
@@ -98,12 +105,16 @@ interface LiveProps {
   accountLoading: boolean;
   onUpdate: (row: OnlineGameRow | undefined) => void;
   onRefetch: () => Promise<void>;
+  /** Moves on the board that the server hasn't confirmed yet. */
+  ahead: AheadMove[];
+  onPlayAhead: (move: Pick<AheadMove, "ply" | "san" | "prev">) => void;
+  onDropAhead: (ply: number) => void;
+  onTell: (event: "move" | "changed", payload: Record<string, unknown>) => void;
   onNavigate: (path: string) => void;
 }
 
-function LiveGame({ game, players, offset, connected, userId, accountLoading, onUpdate, onRefetch, onNavigate }: LiveProps) {
+function LiveGame({ game, players, offset, connected, userId, accountLoading, onUpdate, onRefetch, onNavigate, ahead, onPlayAhead, onDropAhead, onTell }: LiveProps) {
   const me = colorOf(game, userId);
-  const [pending, setPending] = useState<{ ply: number; san: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmResign, setConfirmResign] = useState(false);
@@ -112,13 +123,14 @@ function LiveGame({ game, players, offset, connected, userId, accountLoading, on
   const [now, setNow] = useState(() => Date.now());
   const flagSentAt = useRef(0);
 
-  const showPending = pending && pending.ply === game.moves.length;
-  const sans = useMemo(() => (showPending ? [...game.moves, pending.san] : game.moves), [game.moves, showPending, pending]);
+  // What the board and clocks show: the saved game plus moves still on their way.
+  const shown = useMemo(() => withAhead(game, ahead, me, offset), [game, ahead, me, offset]);
+  const sans = shown.moves;
   const chess = useMemo(() => buildGame(game.start_fen, sans), [game.start_fen, sans]);
   const browser = useMoveBrowser(game.start_fen, sans);
   const turn = sideToMove({ start_fen: game.start_fen, moves: sans });
   const active = game.status === "active";
-  const myTurn = active && me !== null && turn === me && !showPending;
+  const myTurn = active && me !== null && turn === me;
 
   // Start / end sounds. Checkmate and stalemate are already played by the board itself.
   const prevStatus = useRef<string | null>(null);
@@ -138,15 +150,21 @@ function LiveGame({ game, players, offset, connected, userId, accountLoading, on
     const t = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(t);
   }, [ticking]);
-  const clocks = clockState(game, now + offset);
+  const clocks = clockState(shown, now + offset);
+  const savedClocks = clockState(game, now + offset);
+
+  const updated = (row: OnlineGameRow | undefined) => {
+    onUpdate(row);
+    if (row) onTell("changed", { version: row.version });
+  };
 
   // A player whose opponent's clock hits zero asks the server to end the game.
   useEffect(() => {
-    if (!me || !clocks.running) return;
-    if ((clocks[clocks.running] ?? 1) > 0) return;
+    if (!me || !savedClocks.running) return;
+    if ((savedClocks[savedClocks.running] ?? 1) > 0) return;
     if (Date.now() - flagSentAt.current < 2000) return;
     flagSentAt.current = Date.now();
-    void callOnline("flag", { gameId: game.id }).then((r) => onUpdate(r.game));
+    void callOnline("flag", { gameId: game.id }).then((r) => updated(r.game));
   });
 
   // Both players follow a rematch into the new game.
@@ -162,25 +180,39 @@ function LiveGame({ game, players, offset, connected, userId, accountLoading, on
     if (r.error) {
       setNotice(r.error);
       void onRefetch();
-    } else onUpdate(r.game);
+    } else updated(r.game);
   };
 
   const onMove = (input: MoveInput) => {
     if (!myTurn) return false;
     const played = tryMove(chess, input);
     if (!played) return false;
-    const ply = game.moves.length;
-    setPending({ ply, san: played.san });
+    const move = { ply: sans.length, san: played.san, prev: sans.at(-1) ?? null };
+    onPlayAhead(move);
+    onTell("move", move); // straight to the other board
     setNotice(null);
-    void callOnline("move", { gameId: game.id, ply, move: toUci(played) }).then((r) => {
-      if (r.error) {
-        setPending(null);
-        setNotice(r.error);
-        void onRefetch();
-      } else onUpdate(r.game);
-    });
     return true;
   };
+
+  // Send my move to the server, which checks and saves it.
+  // A reply to a move that isn't saved yet waits here until it is.
+  const outgoing = readyToSend(game, ahead);
+  const sent = useRef<AheadMove | null>(null);
+  const send = useEffectEvent((move: AheadMove) => {
+    if (sent.current === move) return;
+    sent.current = move;
+    const { ply, san } = move;
+    void callOnline("move", { gameId: game.id, ply, move: san }).then((r) => {
+      if (r.error) {
+        onDropAhead(ply);
+        setNotice(r.error);
+        void onRefetch();
+      } else updated(r.game);
+    });
+  });
+  useEffect(() => {
+    if (outgoing) send(outgoing);
+  }, [outgoing]);
 
   const waiting = active && me !== null && turn !== me;
   const { premove, setPremove } = usePremove({ ply: sans.length, waiting, myTurn, play: onMove });
@@ -253,7 +285,7 @@ function LiveGame({ game, players, offset, connected, userId, accountLoading, on
   let statusText: string;
   if (game.status === "waiting") statusText = me ? "Waiting for your friend to join…" : "Waiting for a second player";
   else if (active) {
-    if (me) statusText = myTurn ? "Your move" : showPending ? "Sending…" : "Opponent is thinking…";
+    if (me) statusText = myTurn ? "Your move" : "Opponent is thinking…";
     else statusText = `${turn === "w" ? "White" : "Black"} to move`;
     if (game.initial_ms != null && game.moves.length < 2) statusText += " · the clock starts after each side's first move";
   } else statusText = describeEnd(game);

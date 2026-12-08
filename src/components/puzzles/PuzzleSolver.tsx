@@ -36,6 +36,14 @@ const OPPONENT_DELAY = 450;
 const WRONG_DELAY = 750;
 const REVEAL_STEP = 650;
 
+/** Green tick on the square of the solving move. Always passing a badge keeps the board from being rebuilt mid-animation. */
+const NO_BADGE = { square: "", node: null };
+const SOLVED_TICK = (
+  <span className="absolute right-0 top-0 flex h-[145%] w-[145%] items-center justify-center rounded-full bg-[#1fa971] text-white shadow-md ring-2 ring-white animate-pop" role="img" aria-label="Solved">
+    <Icon name="check" className="h-[70%] w-[70%]" />
+  </span>
+);
+
 export interface PuzzleSolverProps {
   puzzle: Puzzle;
   isDaily?: boolean;
@@ -123,7 +131,7 @@ export function PuzzleSolver({ puzzle, isDaily = false, onNext, nextLabel = "Nex
       setView({ ply: solverPly, fen: verdict.move.after, lastMove: { from: verdict.move.from, to: verdict.move.to }, phase: "solved", wrongSquares: null });
       setFeedback({
         tone: "good",
-        text: verdict.alternativeMate ? "Checkmate! A different mate from the main line — that counts." : "Excellent — puzzle solved!",
+        text: verdict.alternativeMate ? "Checkmate! A different mate from the main line — that counts." : "Puzzle solved!",
       });
       finish(true, hintUsed, mistakes);
       setTimeout(() => playSound("puzzle-correct"), 250);
@@ -202,8 +210,34 @@ export function PuzzleSolver({ puzzle, isDaily = false, onNext, nextLabel = "Nex
             lastMove={view.lastMove}
             highlights={highlights}
             arrows={arrows}
+            badge={view.phase === "solved" && view.lastMove ? { square: view.lastMove.to, node: SOLVED_TICK } : NO_BADGE}
             onMove={handleMove}
           />
+        </div>
+        {/* Right under the board; once the puzzle is over it stays on screen (above the phone menu) while the board is in view. */}
+        <div
+          className={`mt-3 flex min-h-14 items-center gap-3 rounded-2xl px-4 py-2 text-sm ring-1 transition ${
+            done ? "sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 shadow-xl shadow-ink-950/60 animate-pop lg:bottom-4" : ""
+          } ${
+            feedback?.tone === "good"
+              ? "bg-[color-mix(in_srgb,var(--color-success)_16%,var(--color-ink-900))] text-success ring-success/40"
+              : feedback?.tone === "bad"
+                ? "bg-danger/10 text-danger ring-danger/30"
+                : "bg-ink-800 text-fog-200 ring-white/10"
+          }`}
+          data-testid="puzzle-bar"
+        >
+          <div className="min-w-0 flex-1" role="status" aria-live="polite" data-testid="puzzle-feedback">
+            {view.phase === "solved" && <Icon name="check" className="mr-1.5 inline h-5 w-5 align-[-0.3em]" />}
+            <span className={view.phase === "solved" ? "font-semibold" : ""}>
+              {feedback?.text ?? (view.phase === "opponent" ? "Opponent is replying…" : "Find the best move. Drag or tap a piece.")}
+            </span>
+          </div>
+          {done && onNext && (
+            <Button onClick={onNext} className="shrink-0" data-testid="next">
+              {nextLabel} <Icon name="arrow" className="h-4 w-4" />
+            </Button>
+          )}
         </div>
         <div className="mt-3 flex items-center justify-between text-sm">
           <span className="flex items-center gap-2 text-fog-300">
@@ -246,21 +280,6 @@ export function PuzzleSolver({ puzzle, isDaily = false, onNext, nextLabel = "Nex
               Mistakes this puzzle: <span className="font-semibold text-fog-100">{mistakes}</span>
             </p>
           )}
-        </div>
-
-        <div
-          className={`rounded-2xl p-4 text-sm ring-1 transition ${
-            feedback?.tone === "good"
-              ? "bg-success/10 text-success ring-success/30"
-              : feedback?.tone === "bad"
-                ? "bg-danger/10 text-danger ring-danger/30"
-                : "bg-ink-800/70 text-fog-200 ring-white/10"
-          }`}
-          role="status"
-          aria-live="polite"
-          data-testid="puzzle-feedback"
-        >
-          {feedback?.text ?? (view.phase === "opponent" ? "Opponent is replying…" : "Find the best move. Drag or tap a piece.")}
         </div>
 
         {terminal && (
@@ -324,7 +343,7 @@ export function PuzzleSolver({ puzzle, isDaily = false, onNext, nextLabel = "Nex
                 Restart
               </Button>
               {onNext && (
-                <Button onClick={onNext} data-testid="next">
+                <Button onClick={onNext} data-testid="next-bottom">
                   {nextLabel} <Icon name="arrow" className="h-4 w-4" />
                 </Button>
               )}
