@@ -25,6 +25,8 @@ const ROUTES = [
   "/games",
   "/games/opera-game",
   "/openings/ruy-lopez",
+  "/openings/nimzo-indian",
+  "/games/anands-immortal",
   "/login",
   "/leaderboard",
   "/settings",

@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
   title: "Opening Courses",
-  description: "Interactive opening courses: Caro-Kann, Sicilian, French, Italian, Queen's Gambit and London System.",
+  description: "Interactive opening courses: Caro-Kann, Sicilian, French, Italian, Queen's Gambit, London System, Nimzo-Indian, King's Gambit and more.",
 };
 
 export default function OpeningsPage() {

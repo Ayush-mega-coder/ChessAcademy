@@ -17,7 +17,7 @@ const TOPICS = [
   { href: "/openings", icon: "book", title: "Openings", text: `${OPENINGS.length} courses with move-by-move lessons and a practice mode.` },
   { href: "/puzzles/themes", icon: "target", title: "Tactics", text: `${THEMES.length} themes, from forks to smothered mates.` },
   { href: "/endgames", icon: "crown", title: "Endgames", text: `${ENDGAMES.length} essential positions to play out against Stockfish.` },
-  { href: "/games", icon: "trophy", title: "Famous games", text: `${FAMOUS_GAMES.length} classics from Morphy to Kasparov.` },
+  { href: "/games", icon: "trophy", title: "Famous games", text: `${FAMOUS_GAMES.length} classics from Morphy to Gukesh.` },
 ];
 
 export default function LearnPage() {
