@@ -243,6 +243,45 @@ export function applyAction(game: OnlineGameRow, action: OnlineAction, userId: s
   }
 }
 
+/** A move shown on this screen before the server has confirmed it. */
+export interface AheadMove {
+  ply: number;
+  san: string;
+  /** The move before it (null for the first), so it is dropped if the game went another way. */
+  prev: string | null;
+  mine: boolean;
+  /** When it was played or received, on this device's clock. */
+  at: number;
+}
+
+/**
+ * The game as it should look right now: the confirmed row plus the moves still on their way, with the
+ * clocks switched over. Moves that aren't legal, or are by the wrong side, are ignored.
+ */
+export function withAhead(game: OnlineGameRow, ahead: AheadMove[], me: Color | null, offset = 0): OnlineGameRow {
+  const next = ahead.filter((a) => a.ply >= game.moves.length).sort((a, b) => a.ply - b.ply);
+  if (game.status !== "active" || !next.length) return game;
+  const position = buildGame(game.start_fen, game.moves);
+  let row = game;
+  for (const a of next) {
+    const turn = sideToMove(row);
+    if (a.ply !== row.moves.length || a.prev !== (row.moves.at(-1) ?? null) || a.mine !== (turn === me)) break;
+    const played = playNotation(position, a.san);
+    if (!played) break;
+    const at = a.at + offset;
+    const left = clockState(row, at)[turn];
+    const clock = clockRunning(row) && left != null ? { [turn === "w" ? "white_ms" : "black_ms"]: left + row.increment_ms } : {};
+    row = { ...row, ...clock, moves: [...row.moves, played.san], draw_offer: null, turn_started_at: new Date(at).toISOString() };
+  }
+  return row;
+}
+
+/** My move that can be sent now: every move before it has been confirmed. */
+export function readyToSend(game: OnlineGameRow, ahead: AheadMove[]): AheadMove | null {
+  if (game.status !== "active") return null;
+  return ahead.find((a) => a.mine && a.ply === game.moves.length && a.prev === (game.moves.at(-1) ?? null)) ?? null;
+}
+
 /** Columns for a new game. `color` is the creator's colour. */
 export function newGameRow(creatorId: string, color: Color, tc: TimeControl, startFen = START_FEN) {
   return {

@@ -85,7 +85,7 @@ function query(table: string) {
 
 const fakeClient = {
   from: (t: string) => query(t),
-  auth: { getUser: async (token: string) => ({ data: { user: tokens[token] ? { id: tokens[token] } : null } }) },
+  auth: { getClaims: async (token: string) => ({ data: tokens[token] ? { claims: { sub: tokens[token] } } : null }) },
 };
 
 vi.mock("@/lib/online/server", async (orig) => {

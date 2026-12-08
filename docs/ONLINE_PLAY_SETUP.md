@@ -39,6 +39,13 @@ For local development add the same line to `.env.local`.
 2. Open the invite link in another browser (or a private window) and sign in with a different account. Click **Join game**.
 3. Make a move — it appears on the other screen straight away.
 
+## Keep moves fast
+
+Every move is checked on Vercel and saved in Supabase, so the two should be in the same part of the world:
+
+1. Supabase → **Project Settings → General** shows your project's region (e.g. *South Asia (Mumbai)*).
+2. Vercel → your project → **Settings → Functions → Function Region**: pick the closest one (e.g. *Mumbai, bom1*), save and **redeploy**.
+
 ## Good to know
 
 - The clock starts after each side has made its first move; until then either player can abort.
