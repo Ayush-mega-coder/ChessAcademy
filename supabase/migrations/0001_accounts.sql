@@ -1,4 +1,4 @@
--- 64 Squares Chess Academy: player accounts, public profiles, cloud progress and game history.
+-- 64 Squares: player accounts, public profiles, cloud progress and game history.
 -- Run this once in the Supabase dashboard (SQL Editor → New query → paste → Run).
 
 -- ─────────────────────────────────────────────────────────────

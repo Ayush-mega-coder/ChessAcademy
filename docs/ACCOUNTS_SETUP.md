@@ -9,7 +9,7 @@ Allow about 15 minutes.
 ## 1. Create a Supabase project
 
 1. Go to <https://supabase.com>, sign up and click **New project**.
-2. Pick a name (e.g. `chess-academy`), a database password (save it somewhere) and the region closest to your players.
+2. Pick a name (e.g. `64-squares`), a database password (save it somewhere) and the region closest to your players.
 3. Wait until the project is ready.
 
 ## 2. Create the database tables

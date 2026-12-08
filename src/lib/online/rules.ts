@@ -346,7 +346,7 @@ export function formatClock(ms: number): string {
 export function gamePgn(game: OnlineGameRow, names: { w: string; b: string }): string {
   const chess = buildGame(game.start_fen, game.moves);
   chess.setHeader("Event", "64 Squares online game");
-  chess.setHeader("Site", "64 Squares Chess Academy");
+  chess.setHeader("Site", "64 Squares");
   chess.setHeader("Date", game.created_at.slice(0, 10).replaceAll("-", "."));
   chess.setHeader("White", names.w);
   chess.setHeader("Black", names.b);

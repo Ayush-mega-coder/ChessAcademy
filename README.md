@@ -1,4 +1,4 @@
-# 64 Squares Chess Academy
+# 64 Squares
 
 A modern chess-learning web app: interactive tactical puzzles, a daily puzzle, move-by-move opening courses
 (full Caro-Kann course plus five sample courses), learning paths, and progress tracking with rating, streaks

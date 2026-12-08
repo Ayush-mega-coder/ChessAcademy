@@ -17,12 +17,12 @@ const display = Fraunces({ variable: "--font-display-serif", subsets: ["latin"],
 
 export const metadata: Metadata = {
   title: {
-    default: "64 Squares Chess Academy — Improve Your Chess, One Move at a Time",
-    template: "%s · 64 Squares Chess Academy",
+    default: "64 Squares — Improve Your Chess, One Move at a Time",
+    template: "%s · 64 Squares",
   },
   description:
     "Interactive chess puzzles, opening courses and structured learning paths. Train tactics daily, master the Caro-Kann and track your progress.",
-  applicationName: "64 Squares Chess Academy",
+  applicationName: "64 Squares",
   keywords: ["chess", "chess puzzles", "chess openings", "Caro-Kann", "chess training", "tactics"],
 };
 

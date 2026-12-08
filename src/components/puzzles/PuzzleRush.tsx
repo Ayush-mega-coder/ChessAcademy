@@ -200,7 +200,7 @@ export function PuzzleRush() {
   };
 
   const share = async () => {
-    const text = `I scored ${result?.score ?? score} in ${config.label} Puzzle Rush on 64 Squares Chess Academy ⚡♟️`;
+    const text = `I scored ${result?.score ?? score} in ${config.label} Puzzle Rush on 64 Squares ⚡♟️`;
     const url = typeof window !== "undefined" ? `${window.location.origin}/puzzles/rush` : "";
     try {
       if (navigator.share) {

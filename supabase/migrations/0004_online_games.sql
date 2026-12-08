@@ -1,4 +1,4 @@
--- 64 Squares Chess Academy: live games between two players (play a friend by invite link).
+-- 64 Squares: live games between two players (play a friend by invite link).
 -- Run this once in the Supabase dashboard (SQL Editor → New query → paste → Run), after 0001–0003.
 -- Safe to run more than once.
 --
