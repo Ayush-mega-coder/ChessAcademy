@@ -157,11 +157,20 @@ export interface SiteStats {
   referrers: { referrer: string; visits: number }[];
 }
 
+export interface AnalysisStats {
+  total: number;
+  inRange: number;
+  today: number;
+  daily: { day: string; value: number }[];
+}
+
 export interface AdminStats {
   days: number;
   generatedAt: string;
   users: UserStats;
   /** null until migration 0006 has been run. */
   site: SiteStats | null;
+  /** Games analysed; null until migration 0007 has been run. */
+  analyses: AnalysisStats | null;
   notes: string[];
 }

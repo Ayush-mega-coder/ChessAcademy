@@ -15,6 +15,12 @@ and the most active players. Only the emails you list can open it; for everyone 
 
 Sign-up and login numbers work straight away (they come from Supabase). Visit numbers start counting after step 1.
 
+## Games analysed
+
+Run [`supabase/migrations/0007_game_analyses.sql`](../supabase/migrations/0007_game_analyses.sql) the same way as step 1.
+Counting starts from then; earlier analyses weren't recorded. A game counts when its report finishes, once per player
+and game. Only a fingerprint of the moves is stored.
+
 ## How visits are counted
 
 - Each browser gets an anonymous random id. A **visit** is a run of page views with no gap longer than 30 minutes

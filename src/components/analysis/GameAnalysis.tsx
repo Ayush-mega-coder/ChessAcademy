@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Chess, type Color } from "chess.js";
 import type { Arrow } from "react-chessboard";
 import { ChessBoard } from "@/components/board/ChessBoard";
-import { Button } from "@/components/ui/Button";
+import { Button, LinkButton } from "@/components/ui/Button";
+import { startAccount, useAccount } from "@/lib/account/account";
+import { recordAnalysis, savePendingGame, takePendingGame } from "@/lib/analysis/session";
 import { useEngine } from "@/lib/engine/useEngine";
 import { START_FEN, describeStatus, getStatus, type MoveInput } from "@/lib/chess/moves";
 import { EMPTY_BOOK, loadBook, type OpeningBook } from "@/lib/analysis/book";
@@ -79,6 +82,9 @@ function ScoreChip({ score }: { score: Score }) {
 
 export function GameAnalysis() {
   const g = useAnalysisGame();
+  const account = useAccount();
+  // Analysing needs an account. Copies of the site without accounts set up (local development) stay open.
+  const canAnalyse = account.status === "signed-in" || account.status === "disabled";
   const liveEngine = useEngine();
   const reviewEngine = useEngine();
   const [book, setBook] = useState<OpeningBook>(EMPTY_BOOK);
@@ -101,8 +107,30 @@ export function GameAnalysis() {
     return () => reviewCtrl.current?.abort();
   }, []);
 
+  // Back from signing in: put the game they had loaded back on the board.
+  const loadSaved = g.load;
+  useEffect(() => {
+    startAccount();
+    const saved = takePendingGame();
+    if (!saved) return;
+    queueMicrotask(() => {
+      try {
+        const c = new Chess(saved.startFen);
+        for (const san of saved.sans) c.move(san);
+      } catch {
+        return;
+      }
+      loadSaved(saved.startFen, saved.sans, saved.headers ?? {}, saved.locked);
+      setOrientation(saved.orientation === "black" ? "black" : "white");
+    });
+  }, [loadSaved]);
+
+  const keepGame = () => {
+    if (g.main.length || g.startFen !== START_FEN) savePendingGame({ startFen: g.startFen, sans: g.main, headers: g.headers, locked: g.locked, orientation });
+  };
+
   const gameKey = `${g.gameId}|${g.startFen}|${g.main.join(" ")}`;
-  const rv = review && review.key === gameKey ? review.data : null;
+  const rv = canAnalyse && review && review.key === gameKey ? review.data : null;
   const reviewing = progress !== null;
 
   // ----- Current position -------------------------------------------------
@@ -113,7 +141,7 @@ export function GameAnalysis() {
   const boardFen = retry ? (retry.tried?.fen ?? retryFenBefore!) : g.fen;
 
   const live = useLiveAnalysis(liveEngine.engineRef, liveEngine.status === "ready", boardFen, {
-    enabled: engineOn && !reviewing && (!retry || retry.reveal),
+    enabled: canAnalyse && engineOn && !reviewing && (!retry || retry.reveal),
     lines: lineCount,
     depth: 20,
   });
@@ -144,7 +172,7 @@ export function GameAnalysis() {
   // ----- Actions ----------------------------------------------------------
   const startReview = async () => {
     const engine = reviewEngine.engineRef.current;
-    if (!engine || !g.main.length) return;
+    if (!canAnalyse || !engine || !g.main.length) return;
     reviewCtrl.current?.abort();
     const ctrl = new AbortController();
     reviewCtrl.current = ctrl;
@@ -164,6 +192,7 @@ export function GameAnalysis() {
       });
       if (data && !ctrl.signal.aborted) {
         setReview({ key, data });
+        void recordAnalysis(g.startFen, g.main);
         g.goTo(0);
         // Phones: bring the board (with the move explanation under it) into view.
         if (window.matchMedia("(max-width: 1023px)").matches) {
@@ -365,7 +394,16 @@ export function GameAnalysis() {
         <ImportPanel fen={boardFen} pgn={pgn} onLoadGame={loadGame} onLoadFen={loadFen}>
           {g.main.length > 0 && !rv && (
             <div className="space-y-3 border-t border-white/5 pt-4" data-testid="review-cta">
-              {reviewing ? (
+              {!canAnalyse ? (
+                account.status === "loading" ? (
+                  <Button className="w-full" disabled>Checking sign-in…</Button>
+                ) : (
+                  <>
+                    <p className="text-sm text-fog-200">Sign in to analyse this game. It&apos;s free, and your game will be waiting here.</p>
+                    <LinkButton href="/login?next=/board" className="w-full" onClick={keepGame} data-testid="sign-in-to-analyse">Sign in to analyse</LinkButton>
+                  </>
+                )
+              ) : reviewing ? (
                 <>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-fog-200">Analysing move {Math.max(0, progress.done - 1)} of {progress.total - 1}…</span>
@@ -577,7 +615,12 @@ export function GameAnalysis() {
               </label>
             </div>
           </div>
-          {engineOn && (
+          {account.status === "signed-out" && (
+            <p className="mt-3 text-sm text-fog-300" data-testid="engine-sign-in">
+              <Link href="/login?next=/board" onClick={keepGame} className="text-azure-300 hover:text-azure-200">Sign in</Link> to see the engine&apos;s evaluation and best moves.
+            </p>
+          )}
+          {canAnalyse && engineOn && (
             <div className="mt-3 space-y-1.5" data-testid="engine-lines">
               {liveEngine.status === "error" && <p className="text-sm text-danger">The engine could not start in this browser.</p>}
               {liveEngine.status === "loading" && <p className="text-sm text-fog-500">Loading Stockfish…</p>}
