@@ -66,6 +66,16 @@ describe("opening courses", () => {
       "english",
       "slav",
       "scotch",
+      "vienna",
+      "petrov",
+      "nimzo-indian",
+      "kings-gambit",
+      "four-knights",
+      "dutch",
+      "pirc",
+      "catalan",
+      "grunfeld",
+      "alekhine",
     ]);
   });
 
