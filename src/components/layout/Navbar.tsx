@@ -12,6 +12,7 @@ import { useToday } from "@/lib/progress/useToday";
 import { AccountButton } from "@/components/account/AccountButton";
 import { SoundToggle } from "./SoundToggle";
 import { useAccount } from "@/lib/account/account";
+import { BuyMeACoffee } from "@/components/support/BuyMeACoffee";
 
 const LINKS = [
   { href: "/puzzles/themes", label: "Puzzles", match: ["/puzzles"] },
@@ -118,6 +119,7 @@ export function Navbar() {
               Elo <span className="tabular-nums font-semibold text-fog-50" data-testid="nav-elo">{elo?.value ?? "—"}</span>
             </span>
           </Link>
+          <BuyMeACoffee variant="compact" className="hidden sm:flex" />
           <SoundToggle />
           <AccountButton />
           <button
@@ -157,6 +159,7 @@ export function Navbar() {
               </div>
             ))}
           </div>
+          <BuyMeACoffee variant="link" className="mt-4 ring-1 ring-white/10" onClick={() => setOpen(false)} />
         </div>
       )}
     </header>
