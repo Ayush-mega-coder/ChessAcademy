@@ -393,8 +393,8 @@ export function GameAnalysis() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
-      {/* Load a game, then analyse it: first on phones until the report is ready, then moved below the analysis */}
-      <div className={`flex flex-col gap-5 lg:col-start-2 lg:row-start-1 ${rv ? "max-lg:order-8" : "max-lg:order-1"}`}>
+      {/* Load a game, then analyse it: always first on phones, also after the report is ready */}
+      <div className="flex flex-col gap-5 max-lg:order-1 lg:col-start-2 lg:row-start-1">
         <ImportPanel fen={boardFen} pgn={pgn} onLoadGame={loadGame} onLoadFen={loadFen}>
           {g.main.length > 0 && !rv && (
             <div className="space-y-3 border-t border-white/5 pt-4" data-testid="review-cta">
