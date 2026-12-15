@@ -44,14 +44,14 @@ Email sign-in links work out of the box (Supabase's built-in mailer has a low ho
 
 **Authentication → URL Configuration**:
 
-- **Site URL**: your live address, e.g. `https://your-site.vercel.app`
+- **Site URL**: your live address, e.g. `https://64squares.online`
 - **Redirect URLs**: add
-  - `https://your-site.vercel.app/auth/callback`
+  - `https://64squares.online/auth/callback`
   - `http://localhost:3000/auth/callback` (for local development)
   - optionally `https://*-your-team.vercel.app/auth/callback` for Vercel preview deployments
 
 > **Players keep getting signed out?** A sign-in only counts on the address it was made on. Make sure the **Site URL**
-> is exactly the address people use (e.g. `https://chess-academy-self.vercel.app`) and that its `/auth/callback` is in
+> is exactly the address people use (e.g. `https://64squares.online`) and that its `/auth/callback` is in
 > **Redirect URLs**. The site also sends visitors from other addresses of the same deployment to the main one.
 > Sign-ins can't carry over into the built-in browsers of WhatsApp, Instagram and similar apps; the site shows those
 > players an "Open in Chrome" button.
@@ -66,6 +66,7 @@ Email sign-in links work out of the box (Supabase's built-in mailer has a low ho
    | --- | --- |
    | `NEXT_PUBLIC_SUPABASE_URL` | the Project URL |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the publishable (or anon) key |
+   | `NEXT_PUBLIC_SITE_URL` | `https://64squares.online` |
 
 3. **Redeploy** (Deployments → ⋯ → Redeploy) so the new values are built in.
 
