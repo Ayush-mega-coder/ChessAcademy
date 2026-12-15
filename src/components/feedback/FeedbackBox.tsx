@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { usePathname } from "next/navigation";
+
 import { supabase } from "@/lib/account/supabase";
 import { Button } from "@/components/ui/Button";
 
@@ -16,7 +16,7 @@ const inputClass =
 
 /** Footer box where visitors send feedback or ideas. Saved via /api/feedback and listed on /admin. */
 export function FeedbackBox({ className = "" }: { className?: string }) {
-  const path = usePathname();
+ 
   const [kind, setKind] = useState<(typeof KINDS)[number]["id"]>("suggestion");
   const [message, setMessage] = useState("");
   const [contact, setContact] = useState("");
@@ -34,7 +34,7 @@ export function FeedbackBox({ className = "" }: { className?: string }) {
       const res = await fetch("/api/feedback", {
         method: "POST",
         headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ kind, message, contact, path, website }),
+               body: JSON.stringify({ kind, message, contact, path: window.location.pathname, website }),
       });
       if (!res.ok) {
         const err = (await res.json().catch(() => null)) as { error?: string } | null;
