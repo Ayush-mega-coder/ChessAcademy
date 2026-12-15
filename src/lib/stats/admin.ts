@@ -164,6 +164,52 @@ export interface AnalysisStats {
   daily: { day: string; value: number }[];
 }
 
+export interface PlayerVisits {
+  user_id: string;
+  visits: number;
+  active_days: number;
+  visits_all: number;
+  active_days_all: number;
+  seconds: number | null;
+  last_visit: string;
+  first_visit: string;
+}
+
+export interface ReturningPlayer extends Person {
+  visits: number;
+  activeDays: number;
+  visitsAll: number;
+  activeDaysAll: number;
+  seconds: number;
+  firstVisit: string;
+}
+
+/** Joins per-player visit numbers with account names. */
+export function buildReturning(rows: PlayerVisits[], users: AuthUserLite[], profiles: ProfileLite[]): ReturningPlayer[] {
+  const userById = new Map(users.map((u) => [u.id, u]));
+  const profById = new Map(profiles.map((p) => [p.id, p]));
+  return rows
+    .filter((r) => userById.has(r.user_id))
+    .map((r) => {
+      const u = userById.get(r.user_id)!;
+      const p = profById.get(r.user_id);
+      return {
+        id: r.user_id,
+        name: p?.display_name || p?.username || u.email?.split("@")[0] || "Player",
+        username: p?.username ?? null,
+        email: u.email ?? null,
+        avatar: p?.avatar_url ?? null,
+        at: r.last_visit,
+        visits: Number(r.visits) || 0,
+        activeDays: Number(r.active_days) || 0,
+        visitsAll: Number(r.visits_all) || 0,
+        activeDaysAll: Number(r.active_days_all) || 0,
+        seconds: Number(r.seconds) || 0,
+        firstVisit: r.first_visit,
+      };
+    });
+}
+
 export interface FeedbackItem {
   id: number;
   created_at: string;
@@ -184,5 +230,7 @@ export interface AdminStats {
   analyses: AnalysisStats | null;
   /** Latest messages from the feedback box; null until migration 0009 has been run. */
   feedback: FeedbackItem[] | null;
+  /** Signed-in players' visits, newest first; null until migration 0010 has been run. */
+  returning: ReturningPlayer[] | null;
   notes: string[];
 }

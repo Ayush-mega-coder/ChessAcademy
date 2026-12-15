@@ -1,5 +1,5 @@
 import { adminClient } from "@/lib/online/server";
-import { ADMIN_TZ, buildUserStats, isAdminEmail, type AdminStats, type AnalysisStats, type AuthUserLite, type FeedbackItem, type ProfileLite, type SiteStats } from "@/lib/stats/admin";
+import { ADMIN_TZ, buildUserStats, isAdminEmail, type AdminStats, type AnalysisStats, type AuthUserLite, type FeedbackItem, type PlayerVisits, buildReturning, type ProfileLite, type SiteStats } from "@/lib/stats/admin";
 
 /** Dashboard numbers for the site owner. Anyone else gets a plain 404. */
 export async function GET(request: Request) {
@@ -60,6 +60,11 @@ export async function GET(request: Request) {
   if (fb.error) notes.push("The feedback box isn't saving yet: run supabase/migrations/0009_feedback.sql in Supabase.");
   const feedback = fb.error ? null : ((fb.data ?? []) as FeedbackItem[]);
 
+  const pv = await sb.rpc("admin_player_visits", { days, tz });
+  if (pv.error) notes.push("Return visits per player aren't tracked yet: run supabase/migrations/0010_returning_players.sql in Supabase.");
+  const profileRows = ((profiles.data ?? []) as unknown as ProfileLite[]);
+  const returning = pv.error ? null : buildReturning((pv.data ?? []) as PlayerVisits[], users, profileRows);
+
   const body: AdminStats = {
     days,
     generatedAt: new Date().toISOString(),
@@ -67,6 +72,7 @@ export async function GET(request: Request) {
     site,
     analyses,
     feedback,
+    returning,
     notes,
   };
   return Response.json(body, { headers: { "cache-control": "no-store" } });

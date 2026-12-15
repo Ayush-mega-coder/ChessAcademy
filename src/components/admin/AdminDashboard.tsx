@@ -202,6 +202,48 @@ function Body({ data }: { data: AdminStats }) {
           )}
         </Panel>
       </div>
+      <Panel title="Players coming back">
+        {!data.returning ? (
+          <Empty>Run migration 0010 to see each player&apos;s visits.</Empty>
+        ) : data.returning.length === 0 ? (
+          <Empty>No signed-in visits recorded yet. Players show up here after their next visit.</Empty>
+        ) : (
+          <div className="scroll-thin max-h-[32rem] overflow-auto" data-testid="admin-returning">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs text-fog-500">
+                <tr>
+                  <th className="py-2 pr-3 font-medium">Player</th>
+                  <th className="px-2 py-2 text-right font-medium">Visits</th>
+                  <th className="px-2 py-2 text-right font-medium">Days active</th>
+                  <th className="px-2 py-2 text-right font-medium">Time</th>
+                  <th className="py-2 pl-2 text-right font-medium">Last visit</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {data.returning.map((p) => (
+                  <tr key={p.id} title={`All time: ${p.visitsAll} visits on ${p.activeDaysAll} days · first seen ${ago(p.firstVisit)}`}>
+                    <td className="py-2 pr-3">
+                      <span className="flex items-center gap-2">
+                        <Avatar url={p.avatar} name={p.name} size={24} />
+                        <span className="min-w-0">
+                          <Link href={p.username ? `/u/${p.username}` : "#"} className="block truncate text-fog-100 hover:text-azure-200">{p.name}</Link>
+                          <span className="block truncate text-xs text-fog-500">{p.email ?? ""}</span>
+                        </span>
+                        {p.activeDaysAll > 1 && <span className="shrink-0 rounded-md bg-success/15 px-1.5 py-0.5 text-[10px] font-semibold text-success">returning</span>}
+                      </span>
+                    </td>
+                    <td className="px-2 py-2 text-right tabular-nums text-fog-200">{p.visits}</td>
+                    <td className="px-2 py-2 text-right tabular-nums text-fog-200">{p.activeDays}</td>
+                    <td className="px-2 py-2 text-right tabular-nums text-fog-300">{formatDuration(p.seconds)}</td>
+                    <td className="py-2 pl-2 text-right text-xs text-fog-400">{ago(p.at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-2 text-[11px] text-fog-500">Visits, days and time are for the {range}. Hover a row for all-time numbers. A player is linked to a browser once they sign in on it; later visits from that browser count even if they stay signed out.</p>
+          </div>
+        )}
+      </Panel>
       <Panel title={`Feedback & suggestions${data.feedback ? ` · ${data.feedback.length}` : ""}`}>
         {!data.feedback ? (
           <Empty>Run migration 0009 to start saving feedback.</Empty>

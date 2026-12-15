@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import type { VisitWindow } from "@/lib/stats/visitScript";
+import { supabase } from "@/lib/account/supabase";
 
 const PING_MS = 30_000;
 const SESSION_IDLE_MS = 30 * 60_000;
@@ -12,6 +13,29 @@ const ACTIVE_MS = 5 * 60_000;
 let lastActive = Date.now();
 let lastSent = Date.now();
 let started = false;
+let linkedFor: string | null = null;
+
+/** Tells the server which player uses this browser (once per sign-in per tab), so /admin can see return visits. */
+async function linkVisitor(token: string, userId: string) {
+  if (linkedFor === userId) return;
+  let v: string | null = null;
+  try {
+    v = localStorage.getItem("64sq.vid");
+    const key = `64sq.linked.${userId}`;
+    if (!v || sessionStorage.getItem(key) === v) return;
+    linkedFor = userId;
+    const res = await fetch("/api/visit/link", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify({ v }),
+      keepalive: true,
+    });
+    if (res.ok) sessionStorage.setItem(key, v);
+    else linkedFor = null;
+  } catch {
+    linkedFor = null;
+  }
+}
 
 function send(kind: "view" | "ping", path: string) {
   lastSent = Date.now();
@@ -32,6 +56,19 @@ export function VisitTracker() {
     w.__visitPath = pathname;
     send("view", pathname);
   }, [pathname]);
+
+  useEffect(() => {
+    const sb = supabase();
+    if (!sb) return;
+    void sb.auth.getSession().then(({ data }) => {
+      const sess = data.session;
+      if (sess) void linkVisitor(sess.access_token, sess.user.id);
+    });
+    const { data } = sb.auth.onAuthStateChange((_event, sess) => {
+      if (sess) void linkVisitor(sess.access_token, sess.user.id);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
 
   useEffect(() => {
     if (started) return;
