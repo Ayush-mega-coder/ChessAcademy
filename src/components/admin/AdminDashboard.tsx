@@ -202,6 +202,33 @@ function Body({ data }: { data: AdminStats }) {
           )}
         </Panel>
       </div>
+      <Panel title={`Feedback & suggestions${data.feedback ? ` · ${data.feedback.length}` : ""}`}>
+        {!data.feedback ? (
+          <Empty>Run migration 0009 to start saving feedback.</Empty>
+        ) : data.feedback.length === 0 ? (
+          <Empty>No feedback yet.</Empty>
+        ) : (
+          <ul className="scroll-thin max-h-[32rem] divide-y divide-white/5 overflow-y-auto" data-testid="admin-feedback">
+            {data.feedback.map((f) => {
+              const who = f.user_id ? [...u.recentSignups, ...u.recentLogins].find((p) => p.id === f.user_id) : null;
+              return (
+                <li key={f.id} className="py-3">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-fog-500">
+                    <span className={`rounded-md px-1.5 py-0.5 font-semibold ${f.kind === "bug" ? "bg-danger/15 text-danger" : f.kind === "suggestion" ? "bg-azure-500/15 text-azure-200" : "bg-white/5 text-fog-300"}`}>
+                      {f.kind}
+                    </span>
+                    <span>{ago(f.created_at)}</span>
+                    {f.path && <span className="font-mono">{f.path}</span>}
+                    {(who || f.user_id) && <span>{who ? who.name : "signed-in player"}</span>}
+                    {f.contact && <span className="text-fog-300">{f.contact}</span>}
+                  </div>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-fog-100">{f.message}</p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
       <p className="text-[11px] text-fog-500">
         Visits are counted by this site itself: an anonymous id per browser, a new visit after 30 minutes away, and time counted only while the tab is open and in use. Admin pages aren&apos;t counted. Days are in India time.
       </p>

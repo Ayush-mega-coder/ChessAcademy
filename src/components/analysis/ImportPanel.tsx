@@ -26,7 +26,7 @@ export function ImportPanel({
 }) {
   const { progress, hydrated } = useProgress();
   const linked = hydrated ? progress.linked : null;
-  const [tab, setTab] = useState<"pgn" | "online" | "fen">("pgn");
+  const [tab, setTab] = useState<"pgn" | "online" | "fen">("online");
   const [pgnInput, setPgnInput] = useState("");
   const [fenInput, setFenInput] = useState("");
   const [games, setGames] = useState<{ pgn: string; label: string }[]>([]);
@@ -109,67 +109,10 @@ export function ImportPanel({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-fog-400">Load a game</p>
         <div className="flex gap-1">
-          {tabBtn("pgn", "PGN")}
           {tabBtn("online", "My games")}
+          {tabBtn("pgn", "PGN")}
           {tabBtn("fen", "FEN")}
         </div>
-      </div>
-
-      <div className={tab === "pgn" ? "" : "hidden"}>
-        <div className="flex items-center justify-between">
-          <label htmlFor="pgn" className="text-xs text-fog-400">Paste PGN or upload a .pgn file</label>
-          <button className="text-xs text-azure-300 hover:text-azure-200" onClick={() => copy("pgn", pgn)}>
-            {copied === "pgn" ? "Copied!" : "Copy current PGN"}
-          </button>
-        </div>
-        <textarea
-          id="pgn"
-          value={pgnInput}
-          onChange={(e) => setPgnInput(e.target.value)}
-          rows={5}
-          placeholder={'[White "You"]\n[Black "Opponent"]\n\n1. e4 e5 2. Nf3 Nc6 …'}
-          className={`${inputClass} mt-2 w-full font-mono`}
-        />
-        <div className="mt-2 flex gap-2">
-          <Button size="sm" className="flex-1" data-testid="load-pgn" onClick={() => loadText(pgnInput)}>
-            Load PGN
-          </Button>
-          <Button size="sm" variant="secondary" onClick={() => fileRef.current?.click()}>
-            Upload file
-          </Button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".pgn,.txt,application/x-chess-pgn,text/plain"
-            className="hidden"
-            data-testid="pgn-file"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (!file) return;
-              const text = await file.text();
-              setPgnInput(text.length < 20000 ? text : "");
-              loadText(text);
-            }}
-          />
-        </div>
-        {games.length > 1 && (
-          <select
-            className={`${inputClass} mt-2 w-full`}
-            onChange={(e) => {
-              const g = games[Number(e.target.value)];
-              if (g) loadText(g.pgn);
-            }}
-            defaultValue="0"
-            aria-label="Choose a game from the file"
-          >
-            {games.map((g, i) => (
-              <option key={i} value={i}>
-                {i + 1}. {g.label}
-              </option>
-            ))}
-          </select>
-        )}
       </div>
 
       <div className={tab === "online" ? "space-y-3" : "hidden"}>
@@ -230,6 +173,63 @@ export function ImportPanel({
           </ul>
         )}
         <p className="text-[11px] text-fog-500">Uses the public Chess.com and Lichess APIs. Only finished, standard-chess games are listed.</p>
+      </div>
+
+      <div className={tab === "pgn" ? "" : "hidden"}>
+        <div className="flex items-center justify-between">
+          <label htmlFor="pgn" className="text-xs text-fog-400">Paste PGN or upload a .pgn file</label>
+          <button className="text-xs text-azure-300 hover:text-azure-200" onClick={() => copy("pgn", pgn)}>
+            {copied === "pgn" ? "Copied!" : "Copy current PGN"}
+          </button>
+        </div>
+        <textarea
+          id="pgn"
+          value={pgnInput}
+          onChange={(e) => setPgnInput(e.target.value)}
+          rows={5}
+          placeholder={'[White "You"]\n[Black "Opponent"]\n\n1. e4 e5 2. Nf3 Nc6 …'}
+          className={`${inputClass} mt-2 w-full font-mono`}
+        />
+        <div className="mt-2 flex gap-2">
+          <Button size="sm" className="flex-1" data-testid="load-pgn" onClick={() => loadText(pgnInput)}>
+            Load PGN
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => fileRef.current?.click()}>
+            Upload file
+          </Button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".pgn,.txt,application/x-chess-pgn,text/plain"
+            className="hidden"
+            data-testid="pgn-file"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              const text = await file.text();
+              setPgnInput(text.length < 20000 ? text : "");
+              loadText(text);
+            }}
+          />
+        </div>
+        {games.length > 1 && (
+          <select
+            className={`${inputClass} mt-2 w-full`}
+            onChange={(e) => {
+              const g = games[Number(e.target.value)];
+              if (g) loadText(g.pgn);
+            }}
+            defaultValue="0"
+            aria-label="Choose a game from the file"
+          >
+            {games.map((g, i) => (
+              <option key={i} value={i}>
+                {i + 1}. {g.label}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       <div className={tab === "fen" ? "" : "hidden"}>

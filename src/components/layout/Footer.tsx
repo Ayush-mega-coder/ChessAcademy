@@ -1,6 +1,7 @@
 import { Logo } from "./Logo";
 import { BuyMeACoffee } from "@/components/support/BuyMeACoffee";
 import { BMC_URL } from "@/lib/support";
+import { FeedbackBox } from "@/components/feedback/FeedbackBox";
 
 export function Footer() {
   return (
@@ -14,8 +15,10 @@ export function Footer() {
             understanding — one move at a time.
           </p>
         </div>
+        <div className="flex w-full flex-col gap-4 md:w-auto md:max-w-2xl md:flex-row md:items-start">
+        <FeedbackBox className="md:w-80" />
         {BMC_URL && (
-          <div className="max-w-sm rounded-2xl bg-ink-800/60 p-5 ring-1 ring-white/10" data-testid="support-card">
+          <div className="rounded-2xl bg-ink-800/60 p-5 ring-1 ring-white/10 md:w-72" data-testid="support-card">
             <p className="font-semibold text-fog-50">Enjoying 64 Squares?</p>
             <p className="mt-1 text-sm leading-relaxed text-fog-400">
               The site is free and ad-free. If it helps your chess, you can support it with a coffee.
@@ -23,6 +26,7 @@ export function Footer() {
             <BuyMeACoffee className="mt-4" />
           </div>
         )}
+        </div>
         </div>
       </div>
       <div className="border-t border-white/5 py-6 text-center text-xs text-fog-500">

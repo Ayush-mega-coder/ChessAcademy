@@ -164,6 +164,16 @@ export interface AnalysisStats {
   daily: { day: string; value: number }[];
 }
 
+export interface FeedbackItem {
+  id: number;
+  created_at: string;
+  kind: string;
+  message: string;
+  contact: string | null;
+  path: string | null;
+  user_id: string | null;
+}
+
 export interface AdminStats {
   days: number;
   generatedAt: string;
@@ -172,5 +182,7 @@ export interface AdminStats {
   site: SiteStats | null;
   /** Games analysed; null until migration 0007 has been run. */
   analyses: AnalysisStats | null;
+  /** Latest messages from the feedback box; null until migration 0009 has been run. */
+  feedback: FeedbackItem[] | null;
   notes: string[];
 }

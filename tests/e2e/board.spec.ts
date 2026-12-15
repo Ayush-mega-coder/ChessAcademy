@@ -52,6 +52,7 @@ test.describe("analysis board", () => {
 
   test("castling and en passant are handled by chess.js", async ({ page }) => {
     await page.goto("/board");
+    await page.getByTestId("tab-pgn").click();
     await page.fill("#pgn", "1. e4 Nf6 2. e5 d5");
     await page.getByTestId("load-pgn").click();
     await clickMove(page, "analysis", "e5", "d6"); // en passant
@@ -65,6 +66,7 @@ test.describe("analysis board", () => {
 
   test("loads PGN, detects checkmate, rejects bad input, flips", async ({ page }) => {
     await page.goto("/board");
+    await page.getByTestId("tab-pgn").click();
     await page.fill("#pgn", "1. f3 e5 2. g4 Qh4#");
     await page.getByTestId("load-pgn").click();
     await expect(page.getByTestId("status")).toHaveText("Checkmate — Black wins");
@@ -87,6 +89,7 @@ test.describe("game report", () => {
     test.setTimeout(180_000);
     const errors = trackErrors(page);
     await page.goto("/board");
+    await page.getByTestId("tab-pgn").click();
     await page.fill(
       "#pgn",
       '[White "Hopeful"]\n[Black "Trapper"]\n[Result "0-1"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1',
