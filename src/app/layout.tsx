@@ -9,6 +9,8 @@ import { VisitTracker } from "@/components/layout/VisitTracker";
 import { InAppBrowserNotice } from "@/components/layout/InAppBrowserNotice";
 import { SignInReturn } from "@/components/account/SignInReturn";
 import { VISIT_SCRIPT_URL } from "@/lib/stats/visitScript";
+import { AdSlot } from "@/components/ads/AdSlot";
+import { ADSENSE_CLIENT } from "@/lib/ads";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -26,6 +28,8 @@ export const metadata: Metadata = {
     "Interactive chess puzzles, opening courses and structured learning paths. Train tactics daily, master the Caro-Kann and track your progress.",
   applicationName: "64 Squares",
   keywords: ["chess", "chess puzzles", "chess openings", "Caro-Kann", "chess training", "tactics"],
+  // Lets AdSense verify the site is yours.
+  ...(ADSENSE_CLIENT ? { other: { "google-adsense-account": ADSENSE_CLIENT } } : {}),
 };
 
 export const viewport: Viewport = {
@@ -38,6 +42,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* async: an ordinary inline script would wait for the stylesheets, and miss people who leave at once. */}
         <script async src={VISIT_SCRIPT_URL} />
+        {ADSENSE_CLIENT && (
+          <script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+            crossOrigin="anonymous"
+          />
+        )}
       </head>
       <body className="flex min-h-full flex-col pb-16 font-sans lg:pb-0">
         {/* The menus read the current URL; Suspense lets pages with runtime URLs (e.g. /u/name) still prerender. */}
@@ -55,6 +66,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SignInReturn />
         <InAppBrowserNotice />
         <main className="flex-1">{children}</main>
+        <Suspense fallback={null}>
+          <AdSlot />
+        </Suspense>
         <Footer />
         <Suspense fallback={null}>
           <BottomNav />
