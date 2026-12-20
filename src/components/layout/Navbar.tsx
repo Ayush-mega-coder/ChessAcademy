@@ -52,7 +52,7 @@ const MENU: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/board", label: "Analysis board" },
     ],
   },
-  { title: "You", links: [{ href: "/dashboard", label: "My progress" }] },
+  { title: "You", links: [{ href: "/dashboard", label: "My progress" }, { href: "/report", label: "My game report" }] },
 ];
 
 function isActive(pathname: string, href: string, match?: string[]) {

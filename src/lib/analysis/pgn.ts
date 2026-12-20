@@ -109,9 +109,10 @@ interface LichessGame {
 const lichessName = (p: LichessGame["players"]["white"]) => p.user?.name ?? (p.aiLevel ? `Stockfish level ${p.aiLevel}` : "Anonymous");
 
 /** Recent games from the Lichess API (newest first). */
-export async function fetchLichessGames(username: string, max = 20): Promise<OnlineGame[]> {
+export async function fetchLichessGames(username: string, max = 20, opts: { clocks?: boolean; opening?: boolean } = {}): Promise<OnlineGame[]> {
   const user = encodeURIComponent(username.trim());
-  const res = await fetch(`https://lichess.org/api/games/user/${user}?max=${max}&pgnInJson=true&clocks=false&evals=false&opening=false`, {
+  const params = `max=${max}&pgnInJson=true&clocks=${opts.clocks ? "true" : "false"}&evals=false&opening=${opts.opening ? "true" : "false"}`;
+  const res = await fetch(`https://lichess.org/api/games/user/${user}?${params}`, {
     headers: { Accept: "application/x-ndjson" },
   });
   if (res.status === 404) throw new Error("Player not found.");
