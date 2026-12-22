@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "What information 64 Squares collects, how it is used, and the cookies used for advertising.",
 };
 
-const UPDATED = "17 December 2026";
+const UPDATED = "22 December 2026";
 
 export default function PrivacyPage() {
   return (
@@ -29,7 +29,9 @@ export default function PrivacyPage() {
             and games can appear on your public profile and on the leaderboard.
           </li>
           <li>
-            <strong>Games you analyse.</strong> Games you paste in for analysis are processed to produce the report.
+            <strong>Games you analyse.</strong> Games you paste in for analysis are processed in your browser to produce the report. We keep
+            only a fingerprint of the moves to count analyses. If you sign in and save a game, we store it with
+            your account and don&apos;t show it to other players. You can delete it at any time.
           </li>
           <li>
             <strong>Feedback.</strong> Messages sent through the feedback or contact form, along with any contact

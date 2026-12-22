@@ -10,6 +10,13 @@ vi.mock("@/lib/online/server", () => ({
         if (!dbError) saved.set(`${r.user_id}|${r.game_hash}`, r);
         return { error: dbError };
       },
+      select: () => ({
+        is: () => ({ eq: (_: string, hash: string) => ({ limit: async () => ({ data: saved.has(`null|${hash}`) ? [{ id: 1 }] : [], error: dbError }) }) }),
+      }),
+      insert: async (r: { user_id: null; game_hash: string }) => {
+        if (!dbError) saved.set(`${r.user_id}|${r.game_hash}`, r);
+        return { error: dbError };
+      },
     }),
   }),
 }));
@@ -25,8 +32,14 @@ describe("counting analysed games", () => {
     saved.clear();
     dbError = null;
   });
-  it("needs a valid sign-in", async () => {
-    expect((await post(game)).status).toBe(401);
+  it("counts a guest's game once, if it is legal", async () => {
+    expect((await post(game)).status).toBe(204);
+    expect((await post(game)).status).toBe(204);
+    expect(saved.size).toBe(1);
+    expect((await post({ ...game, moves: ["e5"] })).status).toBe(400);
+    expect(saved.size).toBe(1);
+  });
+  it("rejects a broken sign-in", async () => {
     expect((await post(game, "bad")).status).toBe(401);
     expect(saved.size).toBe(0);
   });

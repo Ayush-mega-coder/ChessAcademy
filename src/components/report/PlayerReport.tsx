@@ -57,7 +57,7 @@ function candidates(list: OnlineGame[], username: string): Candidate[] {
 
 export function PlayerReport() {
   const account = useAccount();
-  // Same rule as the analysis board: an account is needed. Local copies without accounts stay open.
+  // Always needs an account, even when single-game analysis is open. Local copies without accounts stay open.
   const canAnalyse = account.status === "signed-in" || account.status === "disabled";
   const { progress, hydrated } = useProgress();
   const linked = hydrated ? progress.linked : null;

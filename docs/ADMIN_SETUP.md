@@ -22,7 +22,7 @@ If visits stay at 0, run [`supabase/migrations/0008_visit_permissions.sql`](../s
 
 Run [`supabase/migrations/0007_game_analyses.sql`](../supabase/migrations/0007_game_analyses.sql) the same way as step 1.
 Counting starts from then; earlier analyses weren't recorded. A game counts when its report finishes, once per player
-and game. Only a fingerprint of the moves is stored.
+and game (guests share one count per game). Only a fingerprint of the moves is stored.
 
 ## How visits are counted
 

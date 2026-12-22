@@ -7,6 +7,8 @@ import type { Arrow } from "react-chessboard";
 import { ChessBoard } from "@/components/board/ChessBoard";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { startAccount, useAccount } from "@/lib/account/account";
+import { ANALYSIS_NEEDS_SIGN_IN } from "@/lib/features";
+import { saveAnalysedGame, type SavedGame } from "@/lib/account/savedGames";
 import { recordAnalysis, savePendingGame, takePendingGame } from "@/lib/analysis/session";
 import { useEngine } from "@/lib/engine/useEngine";
 import { START_FEN, describeStatus, getStatus, type MoveInput } from "@/lib/chess/moves";
@@ -21,6 +23,7 @@ import { MoveBadge } from "./MoveBadge";
 import { ReviewMoveList } from "./ReviewMoveList";
 import { ReportCard } from "./ReportCard";
 import { ImportPanel } from "./ImportPanel";
+import { SavedGames } from "./SavedGames";
 
 const DEPTHS = [
   { id: "fast", label: "Fast", depth: 10 },
@@ -86,8 +89,9 @@ function ScoreChip({ score }: { score: Score }) {
 export function GameAnalysis() {
   const g = useAnalysisGame();
   const account = useAccount();
-  // Analysing needs an account. Copies of the site without accounts set up (local development) stay open.
-  const canAnalyse = account.status === "signed-in" || account.status === "disabled";
+  // Open to everyone unless ANALYSIS_NEEDS_SIGN_IN is on (src/lib/features.ts). Copies of the site
+  // without accounts set up (local development) are always open.
+  const canAnalyse = !ANALYSIS_NEEDS_SIGN_IN || account.status === "signed-in" || account.status === "disabled";
   const liveEngine = useEngine();
   const reviewEngine = useEngine();
   const [book, setBook] = useState<OpeningBook>(EMPTY_BOOK);
@@ -100,6 +104,8 @@ export function GameAnalysis() {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [retry, setRetry] = useState<Retry | null>(null);
+  const [save, setSave] = useState<{ key: string; state: "saving" | "saved" | "error"; message?: string } | null>(null);
+  const [savedVersion, setSavedVersion] = useState(0);
   const reviewCtrl = useRef<AbortController | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
 
@@ -135,6 +141,21 @@ export function GameAnalysis() {
   const gameKey = `${g.gameId}|${g.startFen}|${g.main.join(" ")}`;
   const rv = canAnalyse && review && review.key === gameKey ? review.data : null;
   const reviewing = progress !== null;
+  const saveState = save?.key === gameKey ? save : null;
+
+  const saveGame = async () => {
+    const key = gameKey;
+    setSave({ key, state: "saving" });
+    const { error } = await saveAnalysedGame({ startFen: g.startFen, sans: g.main, headers: g.headers });
+    setSave(error ? { key, state: "error", message: error } : { key, state: "saved" });
+    if (!error) setSavedVersion((v) => v + 1);
+  };
+
+  const openSaved = (game: SavedGame) => {
+    reviewCtrl.current?.abort();
+    setRetry(null);
+    g.load(game.start_fen, game.moves.split(" "), game.headers, true);
+  };
 
   // ----- Current position -------------------------------------------------
   const mainPly = g.cursor.line === "main" ? g.cursor.ply : -1;
@@ -442,7 +463,21 @@ export function GameAnalysis() {
               )}
             </div>
           )}
+          {g.main.length > 0 && account.status === "signed-in" && (
+            <div className="space-y-2">
+              <Button variant="secondary" className="w-full" onClick={saveGame} disabled={saveState?.state === "saving" || saveState?.state === "saved"} data-testid="save-game">
+                {saveState?.state === "saving" ? "Saving…" : saveState?.state === "saved" ? "Saved ✓" : "Save game"}
+              </Button>
+              {saveState?.state === "error" && <p className="text-xs text-danger">{saveState.message}</p>}
+            </div>
+          )}
+          {g.main.length > 0 && canAnalyse && account.status === "signed-out" && !reviewing && (
+            <LinkButton href="/login?next=/board" variant="secondary" className="w-full" onClick={keepGame} data-testid="sign-in-to-save">
+              Sign in to save this game
+            </LinkButton>
+          )}
         </ImportPanel>
+        {account.status === "signed-in" && <SavedGames version={savedVersion} onOpen={openSaved} />}
       </div>
 
       {/* Board column */}
@@ -500,6 +535,13 @@ export function GameAnalysis() {
       {/* Side panel */}
       <aside className="max-lg:contents lg:col-start-2 lg:row-start-2 lg:flex lg:flex-col lg:gap-5">
         {rv && <div className="max-lg:order-5"><ReportCard review={rv} names={names} ply={mainPly >= 0 ? mainPly : 0} onSelect={(p) => { setRetry(null); g.goTo(p); }} onNextKeyMove={nextKeyMove} /></div>}
+        {rv && account.status === "signed-out" && (
+          <div className="glass rounded-2xl p-5 max-lg:order-5" data-testid="report-invite">
+            <p className="font-semibold text-fog-50">Which mistakes do you keep repeating?</p>
+            <p className="mt-1 text-sm text-fog-300">Get a report on your last 10 or 20 games. It&apos;s free with an account.</p>
+            <LinkButton href="/login?next=/report" className="mt-4 w-full" onClick={keepGame}>Sign in for my report</LinkButton>
+          </div>
+        )}
 
         {/* Current move / status — right under the board on phones, so board and explanation fit on one screen */}
         <div className="glass rounded-2xl p-4 max-lg:order-4 lg:p-5">
@@ -619,7 +661,7 @@ export function GameAnalysis() {
               </label>
             </div>
           </div>
-          {account.status === "signed-out" && (
+          {!canAnalyse && account.status === "signed-out" && (
             <p className="mt-3 text-sm text-fog-300" data-testid="engine-sign-in">
               <Link href="/login?next=/board" onClick={keepGame} className="text-azure-300 hover:text-azure-200">Sign in</Link> to see the engine&apos;s evaluation and best moves.
             </p>

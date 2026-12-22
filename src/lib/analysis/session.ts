@@ -3,11 +3,12 @@ import { supabase } from "@/lib/account/supabase";
 /** Tells the server a game report finished, for the count in /admin. Never interrupts the player. */
 export async function recordAnalysis(startFen: string, moves: string[]): Promise<void> {
   try {
-    const token = (await supabase()?.auth.getSession())?.data.session?.access_token;
-    if (!token) return;
+    const sb = supabase();
+    if (!sb) return;
+    const token = (await sb.auth.getSession()).data.session?.access_token;
     await fetch("/api/analysis", {
       method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ startFen, moves }),
       keepalive: true,
     });

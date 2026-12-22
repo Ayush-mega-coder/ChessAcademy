@@ -37,3 +37,11 @@ and depth settings. `tests/fixtures/chesscom-review.json` keeps one of the games
 
 The "Fast" setting (depth 10) averages 3.7 points from Chess.com on the same games. "Deep" (depth 18) was checked on 11
 of them, and wasn't used for the fit: 3.2 points, against 10.3 before.
+
+## Who can analyse, and saved games
+
+Single-game analysis is open to everyone. To ask for sign-in again, set `ANALYSIS_NEEDS_SIGN_IN` to `true` in
+`src/lib/features.ts`; nothing else needs to change. The 10/20-game report always needs an account.
+
+"Save game" needs [`supabase/migrations/0011_saved_games.sql`](../supabase/migrations/0011_saved_games.sql), run once in
+the Supabase SQL editor. Saved games are private to the player.

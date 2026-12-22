@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { GameAnalysis } from "@/components/analysis/GameAnalysis";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { ANALYSIS_NEEDS_SIGN_IN } from "@/lib/features";
 import { LinkButton } from "@/components/ui/Button";
 
 export const metadata: Metadata = {
@@ -15,7 +16,7 @@ export default function BoardPage() {
       <PageHeader
         eyebrow="Analysis board"
         title="Analyse your games"
-        description="Pull in your Chess.com or Lichess games or paste a PGN, then get a move-by-move report from Stockfish — or just explore any position with the live engine. Free with an account."
+        description={`Pull in your Chess.com or Lichess games or paste a PGN, then get a move-by-move report from Stockfish — or just explore any position with the live engine. ${ANALYSIS_NEEDS_SIGN_IN ? "Free with an account." : "Free, no account needed."}`}
       >
         <LinkButton href="/report" variant="secondary">Report on my last 20 games →</LinkButton>
       </PageHeader>
