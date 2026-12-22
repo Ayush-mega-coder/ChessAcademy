@@ -20,6 +20,7 @@ const MODES = [
 const EXPLORE = [
   { href: "/openings", icon: "book", title: "Openings", text: `${OPENINGS.length} courses with lessons and traps` },
   { href: "/games", icon: "trophy", title: "Famous games", text: "Replay Morphy, Fischer, Kasparov and more" },
+  { href: "/articles", icon: "spark", title: "Articles", text: "Short guides you can use in your next game" },
 ];
 
 export default function HomePage() {
@@ -98,7 +99,7 @@ export default function HomePage() {
       {/* Explore: openings and famous games live on their own pages */}
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
         <SectionHeading eyebrow="Explore" title="Study and replay" />
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4">
+        <div className="mt-6 grid gap-3 sm:grid-cols-3 sm:gap-4">
           {EXPLORE.map((e) => (
             <Link
               key={e.href}

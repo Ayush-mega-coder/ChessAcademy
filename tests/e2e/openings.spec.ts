@@ -63,10 +63,10 @@ test.describe("opening trainer", () => {
     await expect(page.getByText("Checkmate — White wins")).toBeVisible();
   });
 
-  test("sample courses load with board and lessons", async ({ page }) => {
+  test("short courses load with board and lessons", async ({ page }) => {
     for (const slug of ["sicilian", "french", "italian", "queens-gambit", "london"]) {
       await page.goto(`/openings/${slug}`);
-      await expect(page.getByText("Sample course")).toBeVisible();
+      await expect(page.getByText("Sample course")).toHaveCount(0);
       await expect(page.locator("#opening-square-e4")).toBeVisible();
       await expect(page.getByRole("heading", { name: "Common mistakes" })).toBeVisible();
     }

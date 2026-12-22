@@ -42,6 +42,7 @@ const MENU: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/openings", label: "Openings" },
       { href: "/endgames", label: "Endgames" },
       { href: "/games", label: "Famous games" },
+      { href: "/articles", label: "Articles" },
     ],
   },
   {

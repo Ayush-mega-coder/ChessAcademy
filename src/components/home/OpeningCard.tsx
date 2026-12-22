@@ -18,7 +18,7 @@ export function OpeningCard({ opening }: { opening: OpeningCourse }) {
             {opening.eco} · {opening.signature}
           </p>
         </div>
-        {opening.status === "full" ? <Badge tone="gold">Full course</Badge> : <Badge>Sample</Badge>}
+        {opening.status === "full" && <Badge tone="gold">Full course</Badge>}
       </div>
       <p className="mt-2 line-clamp-2 text-sm text-fog-300">{opening.tagline}</p>
       <div className="mt-4 flex items-center gap-2 text-xs text-fog-400">

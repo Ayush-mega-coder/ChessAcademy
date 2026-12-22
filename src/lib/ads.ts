@@ -28,16 +28,16 @@ export function adsTxtLine(client: string | null = ADSENSE_CLIENT): string | nul
 /**
  * Pages that show an ad box: reading and browsing pages only. Never on a live board (play, puzzles,
  * analysis, endgame drills, opening practice happens on /openings/:slug but below the trainer), the
- * account pages or /admin — ads next to a board you are clicking cause accidental clicks, which
+ * account pages, profiles, the leaderboard, contact, or /admin — ads next to a board you are clicking cause accidental clicks, which
  * AdSense penalises.
  */
 export function showsAd(path: string): boolean {
   const p = path.replace(/\/+$/, "") || "/";
-  if (p === "/" || p === "/learn" || p === "/leaderboard" || p === "/about" || p === "/contact" || p === "/privacy") return true;
+  if (p === "/" || p === "/learn" || p === "/about") return true;
   if (p === "/openings" || p.startsWith("/openings/")) return true;
   if (p === "/endgames") return true;
   if (p === "/games" || p.startsWith("/games/")) return true;
   if (p === "/puzzles/themes") return true;
-  if (p.startsWith("/u/")) return true;
+  if (p === "/articles" || p.startsWith("/articles/")) return true;
   return false;
 }

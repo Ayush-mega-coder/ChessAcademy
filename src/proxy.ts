@@ -3,12 +3,14 @@ import { OPENINGS } from "@/data/openings";
 import { ENDGAMES } from "@/data/endgames";
 import { THEMES } from "@/lib/puzzles/themes";
 import { FAMOUS_GAMES } from "@/data/games";
+import { ARTICLES } from "@/data/articles";
 
 const KNOWN: Record<string, Set<string>> = {
   openings: new Set(OPENINGS.map((o) => o.slug)),
   endgames: new Set(ENDGAMES.map((e) => e.id)),
   themes: new Set(THEMES.map((t) => t.key)),
   games: new Set(FAMOUS_GAMES.map((g) => g.slug)),
+  articles: new Set(ARTICLES.map((a) => a.slug)),
 };
 
 /**

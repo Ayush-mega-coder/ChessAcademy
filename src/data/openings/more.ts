@@ -173,6 +173,29 @@ export const kingsIndian: OpeningCourse = {
         8. Qd2 f5 {Black still gets the thematic break.}
       `),
     },
+    {
+      id: "kid-fianchetto",
+      title: "Fianchetto: g3 and Bg2",
+      kind: "variation",
+      summary: "White shields the king first, so Black plays in the centre instead of attacking at once.",
+      moves: line(`
+        1. d4 Nf6 2. c4 g6 3. Nf3 Bg7 4. g3 {White's bishop will defend the king from g2.}
+        O-O 5. Bg2 d6 6. O-O Nbd7 7. Nc3 e5 {The same central strike as in the Classical.}
+        8. e4 c6 {Covers d5 and lets the queen come out to b6 or a5. Black presses on d4 rather than racing with pawns.}
+      `),
+    },
+    {
+      id: "kid-nxe5",
+      title: "Does 9.Nxe5 win a pawn?",
+      kind: "variation",
+      summary: "After the early queen trade, the e5 pawn looks free. It isn't.",
+      moves: line(`
+        1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. dxe5 dxe5 8. Qxd8 Rxd8
+        9. Nxe5 {White takes the pawn that looks undefended.}
+        Nxe4! {The point: the g7 bishop now attacks the e5 knight.}
+        10. Nxe4 Bxe5 {Black has the pawn back with an active bishop. Remember this trick and you need not fear 7.dxe5.}
+      `),
+    },
   ],
 };
 
@@ -217,6 +240,17 @@ export const english: OpeningCourse = {
       moves: line(`
         1. c4 c5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. Nf3 Nf6 6. O-O O-O 7. d4 {Breaking the symmetry.}
         cxd4 8. Nxd4 {White's pieces are slightly more active.}
+      `),
+    },
+    {
+      id: "eng-botvinnik",
+      title: "Botvinnik set-up: c4 and e4",
+      kind: "variation",
+      summary: "White clamps down on d5 with two pawns, at the cost of a hole on d4.",
+      moves: line(`
+        1. c4 e5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. e4 {Pawns on c4 and e4 both guard d5.}
+        d6 6. Nge2 {The knight goes to e2 so the f-pawn stays free to advance.}
+        Nf6 7. O-O O-O 8. d3 {White can now choose between f4 on the kingside and Rb1 with b4 on the queenside. Keep an eye on d4: a black knight would love that square.}
       `),
     },
   ],
@@ -266,6 +300,17 @@ export const slav: OpeningCourse = {
         1. d4 d5 2. c4 c6 3. cxd5 cxd5 4. Nc3 Nf6 5. Bf4 Nc6 6. e3 Bf5 {Black copies White's set-up and is fine.}
       `),
     },
+    {
+      id: "slav-mistake-bf5",
+      title: "Common mistake: 4...Bf5 too soon",
+      kind: "mistake",
+      summary: "Copying the main-line bishop move before taking on c4 leaves b7 weak.",
+      moves: line(`
+        1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 Bf5?! {The right square, one move too early.}
+        5. cxd5 {White removes the c6 pawn's cover first.}
+        cxd5 6. Qb3 {Now b7 and d5 are both attacked, and the bishop is no longer on c8 to help. Black often has to go back with ...Bc8. Take on c4 first, then play ...Bf5.}
+      `),
+    },
   ],
 };
 
@@ -311,6 +356,18 @@ export const scotch: OpeningCourse = {
         1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Bc5 5. Be3 Qf6 {Double attack on d4.}
         6. c3 {Holding d4 with a pawn.}
         Nge7 7. Bc4 Ne5 8. Be2 {White keeps a solid centre.}
+      `),
+    },
+    {
+      id: "scotch-gambit",
+      title: "Scotch Gambit: 4.Bc4",
+      kind: "variation",
+      summary: "Instead of taking back on d4, White develops and aims at f7.",
+      moves: line(`
+        1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4 {White leaves the pawn for a move and develops.}
+        Nf6 5. e5 d5 {Black hits back in the centre at once. This is the move to know.}
+        6. Bb5 Ne4 7. Nxd4 {White has the pawn back.}
+        Bd7 8. Bxc6 bxc6 9. O-O Bc5 {Balanced and lively: Black has the two bishops, White has play against the doubled pawns.}
       `),
     },
   ],

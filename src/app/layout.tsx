@@ -11,6 +11,7 @@ import { SignInReturn } from "@/components/account/SignInReturn";
 import { VISIT_SCRIPT_URL } from "@/lib/stats/visitScript";
 import { AdSlot } from "@/components/ads/AdSlot";
 import { ADSENSE_CLIENT } from "@/lib/ads";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -19,7 +20,7 @@ const display = Fraunces({ variable: "--font-display-serif", subsets: ["latin"],
 
 export const metadata: Metadata = {
   // Absolute links for share previews (WhatsApp, etc.).
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://64squares.online"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "64 Squares — Improve Your Chess, One Move at a Time",
     template: "%s · 64 Squares",

@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SettingsForm } from "@/components/account/SettingsForm";
 
-export const metadata = { title: "Settings" };
+export const metadata = { title: "Settings", robots: { index: false, follow: true } };
 
 export default function SettingsPage() {
   return (

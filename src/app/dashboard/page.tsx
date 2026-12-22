@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Dashboard } from "@/components/dashboard/Dashboard";
 import { PageHeader } from "@/components/ui/PageHeader";
 
-export const metadata: Metadata = { title: "Dashboard", description: "Your rating, streak, achievements and course progress." };
+export const metadata: Metadata = { title: "Dashboard", description: "Your rating, streak, achievements and course progress.", robots: { index: false, follow: true } };
 
 export default function DashboardPage() {
   return (

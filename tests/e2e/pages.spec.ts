@@ -27,6 +27,8 @@ const ROUTES = [
   "/openings/ruy-lopez",
   "/openings/nimzo-indian",
   "/games/anands-immortal",
+  "/articles",
+  "/articles/stop-blundering-pieces",
   "/login",
   "/leaderboard",
   "/settings",

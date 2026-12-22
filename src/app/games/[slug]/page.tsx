@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FAMOUS_GAMES, getFamousGame } from "@/data/games";
 import { GameViewer } from "@/components/games/GameViewer";
+import { AnnotatedLine } from "@/components/ui/AnnotatedLine";
+import { GAME_LESSONS } from "@/data/gameLessons";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 
@@ -62,6 +64,17 @@ export default async function FamousGamePage({ params }: PageProps<"/games/[slug
           <span className="mt-3 inline-flex items-center gap-1 text-sm text-azure-300">Replay <Icon name="arrow" className="h-4 w-4" /></span>
         </Link>
       </div>
+      {GAME_LESSONS[game.slug] && (
+        <section className="glass mt-6 rounded-2xl p-6">
+          <h2 className="font-display text-xl font-semibold text-fog-50">What to take from this game</h2>
+          <p className="mt-3 max-w-3xl leading-relaxed text-fog-300">{GAME_LESSONS[game.slug]}</p>
+        </section>
+      )}
+      <section className="glass mt-6 rounded-2xl p-6">
+        <h2 className="font-display text-xl font-semibold text-fog-50">The moves with notes</h2>
+        <AnnotatedLine moves={game.moves} />
+        <p className="mt-4 text-sm text-fog-300">{game.ending}</p>
+      </section>
     </div>
   );
 }

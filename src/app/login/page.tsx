@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { LoginPanel } from "@/components/account/LoginPanel";
 import { Icon } from "@/components/ui/Icon";
 
-export const metadata: Metadata = { title: "Sign in", description: "Create a free account to save your progress, rating and games." };
+export const metadata: Metadata = { title: "Sign in", description: "Create a free account to save your progress, rating and games.", robots: { index: false, follow: true } };
 
 const PERKS = ["Progress saved on every device", "Public profile with rating and achievements", "Game history you can replay", "A place on the leaderboard"];
 

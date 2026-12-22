@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { THEMES, THEME_BY_KEY } from "@/lib/puzzles/themes";
 import { ThemeTrainer } from "@/components/puzzles/ThemeTrainer";
+import { ThemeGuide } from "@/components/puzzles/ThemeGuide";
+import { THEME_GUIDES } from "@/data/themeGuides";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 
@@ -40,6 +42,7 @@ export default async function ThemePage({ params }: PageProps<"/puzzles/themes/[
       <div className="mt-4 sm:mt-6">
         <ThemeTrainer themeKey={info.key} label={info.label} />
       </div>
+      {THEME_GUIDES[info.key] && <ThemeGuide label={info.label} guide={THEME_GUIDES[info.key]} />}
     </div>
   );
 }

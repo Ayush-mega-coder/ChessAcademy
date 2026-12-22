@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { ReplayView } from "@/components/account/ReplayView";
 
-export const metadata = { title: "Game replay" };
+export const metadata = { title: "Game replay", robots: { index: false, follow: true } };
 
 export default function ReplayPage() {
   return (

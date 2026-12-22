@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Leaderboard } from "@/components/account/Leaderboard";
 
-export const metadata = { title: "Leaderboard", description: "Top players by puzzle rating, Puzzle Rush score and training streak." };
+export const metadata = { title: "Leaderboard", description: "Top players by puzzle rating, Puzzle Rush score and training streak.", robots: { index: false, follow: true } };
 
 export default function LeaderboardPage() {
   return (

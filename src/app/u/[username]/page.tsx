@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { ProfileView } from "@/components/account/ProfileView";
 
-export const metadata = { title: "Player profile" };
+export const metadata = { title: "Player profile", robots: { index: false, follow: true } };
 
 export default function ProfilePage({ params }: PageProps<"/u/[username]">) {
   return (

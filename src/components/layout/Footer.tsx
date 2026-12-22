@@ -3,13 +3,12 @@ import { BuyMeACoffee } from "@/components/support/BuyMeACoffee";
 import { BMC_URL } from "@/lib/support";
 import { FeedbackBox } from "@/components/feedback/FeedbackBox";
 import Link from "next/link";
-import { ADS_ON } from "@/lib/ads";
 
 export function Footer() {
   return (
     <footer className="mt-24 border-t border-white/5 bg-ink-950/60">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <Logo />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-fog-400">
@@ -23,9 +22,7 @@ export function Footer() {
           <div className="rounded-2xl bg-ink-800/60 p-5 ring-1 ring-white/10 md:w-72" data-testid="support-card">
             <p className="font-semibold text-fog-50">Enjoying 64 Squares?</p>
             <p className="mt-1 text-sm leading-relaxed text-fog-400">
-              {ADS_ON
-                ? "The site is free to use. If it helps your chess, you can support it with a coffee."
-                : "The site is free and ad-free. If it helps your chess, you can support it with a coffee."}
+              The site is free to use. If it helps your chess, you can support it with a coffee.
             </p>
             <BuyMeACoffee className="mt-4" />
           </div>
@@ -34,6 +31,7 @@ export function Footer() {
         </div>
       </div>
       <nav aria-label="Site information" className="flex justify-center gap-6 border-t border-white/5 py-4 text-sm text-fog-400">
+        <Link href="/articles" className="hover:text-azure-300">Articles</Link>
         <Link href="/about" className="hover:text-azure-300">About</Link>
         <Link href="/contact" className="hover:text-azure-300">Contact</Link>
         <Link href="/privacy" className="hover:text-azure-300">Privacy policy</Link>

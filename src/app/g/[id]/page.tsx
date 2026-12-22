@@ -5,6 +5,7 @@ import { OnlineGameView } from "@/components/online/OnlineGameView";
 export const metadata: Metadata = {
   title: "Online game",
   description: "A live chess game on 64 Squares. Open the link to join or watch.",
+  robots: { index: false, follow: true },
 };
 
 export default function OnlineGamePage({ params }: PageProps<"/g/[id]">) {

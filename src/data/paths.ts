@@ -43,7 +43,7 @@ export const LEARNING_PATHS: LearningPath[] = [
       {
         id: "b-italian",
         title: "Your first opening: the Italian Game",
-        description: "Study the Italian Game sample course.",
+        description: "Study the Italian Game course.",
         href: "/openings/italian",
         target: { kind: "opening", slug: "italian" },
       },
@@ -88,7 +88,7 @@ export const LEARNING_PATHS: LearningPath[] = [
       {
         id: "i-qg",
         title: "The Queen's Gambit",
-        description: "Study the Queen's Gambit sample course.",
+        description: "Study the Queen's Gambit course.",
         href: "/openings/queens-gambit",
         target: { kind: "opening", slug: "queens-gambit" },
       },
