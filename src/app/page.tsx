@@ -152,6 +152,36 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+      {/* Reading: how to use the site */}
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
+        <SectionHeading eyebrow="Getting better" title="How to improve at chess with ten minutes a day" />
+        <div className="mt-6 grid gap-8 leading-relaxed text-fog-300 md:grid-cols-3 [&_a]:text-azure-300 [&_a:hover]:text-azure-200 [&_h3]:font-display [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-fog-50 [&_p]:mt-2">
+          <div>
+            <h3>Learn the patterns</h3>
+            <p>
+              Most games between club players are decided by a short tactic. Train one theme at a time, such as{" "}
+              <Link href="/puzzles/themes/fork">forks</Link> or <Link href="/puzzles/themes/pin">pins</Link>, until you see it
+              without searching. Each theme has a written guide and a worked example.
+            </p>
+          </div>
+          <div>
+            <h3>Know where you are going</h3>
+            <p>
+              You don&apos;t need to memorise long variations. Learn the ideas of one opening for each colour, and the basic
+              endings. Our articles on <Link href="/articles/opening-principles">opening principles</Link> and{" "}
+              <Link href="/articles/how-to-make-a-plan">making a plan</Link> are a good place to start.
+            </p>
+          </div>
+          <div>
+            <h3>Study your own games</h3>
+            <p>
+              Your losses show you what to work on next. Put a game on the <Link href="/board">analysis board</Link>, find the
+              moment where it turned, and write down one lesson. Here is{" "}
+              <Link href="/articles/how-to-analyse-your-own-games">how to do that in four steps</Link>.
+            </p>
+          </div>
+        </div>
+      </section>
 
     </>
   );

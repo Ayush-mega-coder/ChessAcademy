@@ -1,3 +1,5 @@
+import { MORE_ARTICLES } from "./moreArticles";
+
 export interface ArticleSection {
   heading?: string;
   paragraphs?: string[];
@@ -62,6 +64,26 @@ export const ARTICLES: Article[] = [
           "Keep a simple count: after each game, write down how many pieces you gave away for nothing. That number is easier to improve than a rating, and it moves first.",
         ],
       },
+      {
+        heading: "Learn what a loose piece looks like",
+        paragraphs: [
+          "A piece with no protection isn't lost yet, but it is where most tactics begin. A fork needs two targets, and an undefended piece is an easy one. The same is true of pins, skewers and discovered attacks.",
+          "So don't wait until something is attacked. Every few moves, look over your own army and count the pieces nobody is guarding. If there are two or more, spend a move tidying up. Then do the same for your opponent. Their loose pieces tell you where to look for your own chances.",
+          "Queens and rooks deserve extra care. Being protected doesn't help them much, because a bishop or a pawn that attacks them wins material anyway. For those pieces, ask if anything cheaper can reach them.",
+        ],
+      },
+      {
+        heading: "The moments when it usually happens",
+        list: [
+          "Right after a trade, when the piece that did the protecting has disappeared.",
+          "When you are winning and start to relax.",
+          "When you are excited about an attack and stop looking at your own side of the board.",
+          "Just after your opponent plays something you didn't expect.",
+        ],
+        paragraphs: [
+          "If you recognise one of these, take ten extra seconds. You don't need to think harder on every move, only on the ones where mistakes tend to gather.",
+        ],
+      },
     ],
     links: [
       { href: "/puzzles/themes/hangingPiece", label: "Practise spotting hanging pieces" },
@@ -116,6 +138,26 @@ export const ARTICLES: Article[] = [
           caption: "Checkmate on move six. The pawn on e7 can't take because it is pinned.",
         },
       },
+      {
+        heading: "Where the pieces go",
+        list: [
+          "Light-squared bishop: f5 or g4, before the pawn goes to e6.",
+          "King's knight: f6 in the Classical lines. In the Advance Variation White's pawn on e5 covers f6, so use e7 and then f5 or g6.",
+          "Queen's knight: d7 supports the other knight and the ...c5 break. After White's pawn goes to e5, c6 is often better once the c-pawn has moved.",
+          "Dark-squared bishop: e7 or d6, depending on what White is doing on the kingside.",
+          "Queen: c7 or b6. On b6 it guards b7 and attacks d4 and b2.",
+        ],
+        paragraphs: [
+          "You won't get this set-up in every game, but if you know the normal squares you will rarely be out of ideas. When you aren't sure what to play, find the piece that isn't on its square yet.",
+        ],
+      },
+      {
+        heading: "Is the Caro-Kann right for you?",
+        paragraphs: [
+          "It suits you if you like clear plans and don't mind defending for a while. White usually has a little more room, and some lines ask you to be patient. In return, you get a structure without real holes and you seldom lose in fifteen moves.",
+          "If you want open positions with early attacks, you may be happier answering 1.e4 with 1...e5. There is no wrong choice at club level. Pick one, play it for a few months, and let your own games show you what to study next.",
+        ],
+      },
     ],
     links: [
       { href: "/openings/caro-kann", label: "Open the Caro-Kann course" },
@@ -166,6 +208,21 @@ export const ARTICLES: Article[] = [
         heading: "Which games are worth it?",
         paragraphs: [
           "Long games teach more than fast ones, and losses usually teach more than wins. But don't skip the wins completely. It is common to win a game in which your opponent missed something serious, and you'd rather find that out now.",
+        ],
+      },
+      {
+        heading: "An example of what this looks like",
+        paragraphs: [
+          "Say you lost a rook on move 24. The engine shows a big drop and suggests a different rook move. If you stop there, the lesson is \"don't play that move\", and you will never see that position again.",
+          "Go one step further. Why did you put the rook there? Perhaps you wanted to double on the open file and didn't check what the enemy knight could reach. Then the mistake isn't about rooks. It is about forgetting forks when you are busy with your own plan. That is a lesson you can use in your next game, whatever the opening.",
+        ],
+      },
+      {
+        heading: "What the engine is bad at telling you",
+        paragraphs: [
+          "An engine has no idea how hard a move is to find. It might mark your move as a mistake because of a six-move line that nobody at your level would see. You can ignore those with a clear conscience.",
+          "It also calls a position equal when one side has a much easier time playing it. If the evaluation says 0.0 but you felt under pressure for ten moves, trust that feeling and ask how you ended up there.",
+          "Finally, look at the clock. A move that took two seconds and lost a piece tells you something different from a move that took four minutes and lost a piece.",
         ],
       },
     ],
@@ -219,6 +276,21 @@ export const ARTICLES: Article[] = [
           "Watch out for rook pawns. With a pawn on the a- or h-file, the defending king only needs to reach the corner in front of it to draw, even if it loses the opposition.",
         ],
       },
+      {
+        heading: "Key squares: the shortcut",
+        paragraphs: [
+          "Once you understand the opposition, there is a quicker way to judge many of these endings. Every pawn that isn't on the edge has key squares. If your king reaches one of them, you win, no matter who is to move.",
+          "For a pawn on the second, third or fourth rank, the key squares are the three squares two ranks in front of it: directly ahead, and one to each side. With a pawn on e2 they are d4, e4 and f4. With a pawn on e4 they are d6, e6 and f6.",
+          "This is why the king goes first. You are racing for those squares, and the pawn only changes where they are.",
+        ],
+      },
+      {
+        heading: "Spare moves decide close games",
+        paragraphs: [
+          "When there are more pawns on the board, both sides often reach a point where neither king wants to move. The player who still has a harmless pawn move can pass the turn, and the other has to give way.",
+          "So don't use up your pawn moves without a reason. A pawn on its starting square is especially useful, because it can move one square or two, and you can choose which one puts your opponent on the wrong foot.",
+        ],
+      },
     ],
     links: [
       { href: "/endgames", label: "Play these endings against Stockfish" },
@@ -265,12 +337,29 @@ export const ARTICLES: Article[] = [
           "Carry on the next day as normal. Don't try to make up the lost session with a double one. A streak is useful if it gets you to the board, and useless if breaking it makes you stop.",
         ],
       },
+      {
+        heading: "Adjusting it to your level",
+        paragraphs: [
+          "If you are new to the game, spend most of the time on one-move and two-move puzzles. You want them to become obvious. Learn the mates with a queen and with two rooks, and leave opening study for later.",
+          "If you already play regularly and know the basic tactics, give more time to your own games. Two sessions a week on one lost game will show you more than another hundred puzzles. Add rook endings, since they turn up more than any others.",
+          "Once puzzles start to feel easy, don't go faster. Move up a level, and make yourself see the full line before you touch a piece.",
+        ],
+      },
+      {
+        heading: "How to tell whether it is working",
+        paragraphs: [
+          "Ratings go up and down for reasons that have nothing to do with training, so don't check yours every day. Compare month with month instead.",
+          "Better signs are smaller. You notice a fork in your own game that you have practised. You stop losing pieces in one move. You know what to do when only pawns are left. When those things happen, the rating follows, normally a few weeks later.",
+          "If nothing has changed after a month, change the content and keep the habit. Look at your last ten losses, find the most common reason, and use the six-minute block for that.",
+        ],
+      },
     ],
     links: [
       { href: "/puzzles/daily", label: "Today's puzzle" },
       { href: "/puzzles/themes", label: "Pick a theme" },
     ],
   },
+  ...MORE_ARTICLES,
 ];
 
 export function getArticle(slug: string): Article | undefined {

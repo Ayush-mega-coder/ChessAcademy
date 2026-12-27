@@ -9,6 +9,7 @@ import { VisitTracker } from "@/components/layout/VisitTracker";
 import { InAppBrowserNotice } from "@/components/layout/InAppBrowserNotice";
 import { SignInReturn } from "@/components/account/SignInReturn";
 import { VISIT_SCRIPT_URL } from "@/lib/stats/visitScript";
+import { AdScript } from "@/components/ads/AdScript";
 import { AdSlot } from "@/components/ads/AdSlot";
 import { ADSENSE_CLIENT } from "@/lib/ads";
 import { SITE_URL } from "@/lib/site";
@@ -43,13 +44,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* async: an ordinary inline script would wait for the stylesheets, and miss people who leave at once. */}
         <script async src={VISIT_SCRIPT_URL} />
-        {ADSENSE_CLIENT && (
-          <script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
-            crossOrigin="anonymous"
-          />
-        )}
       </head>
       <body className="flex min-h-full flex-col pb-16 font-sans lg:pb-0">
         {/* The menus read the current URL; Suspense lets pages with runtime URLs (e.g. /u/name) still prerender. */}
@@ -68,6 +62,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <InAppBrowserNotice />
         <main className="flex-1">{children}</main>
         <Suspense fallback={null}>
+          <AdScript />
           <AdSlot />
         </Suspense>
         <Footer />

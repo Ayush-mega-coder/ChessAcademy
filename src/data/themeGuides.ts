@@ -1,3 +1,5 @@
+import { MORE_THEME_GUIDES } from "./moreThemeGuides";
+
 export interface ThemeGuideData {
   what: string[];
   spot: string[];
@@ -275,4 +277,5 @@ export const THEME_GUIDES: Record<string, ThemeGuideData> = {
     mistake:
       "Pushing the pawn first because it feels faster. The pawn can't go backwards, but the king can always improve. Unless you have counted a clear win in the race, try the king move first.",
   },
+  ...MORE_THEME_GUIDES,
 };

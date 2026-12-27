@@ -3,7 +3,7 @@
 // must be read literally.
 //
 //   NEXT_PUBLIC_ADSENSE_CLIENT  your publisher ID, e.g. ca-pub-1234567890123456
-//                               (loads the AdSense script, the verification tag and /ads.txt)
+//                               (loads the AdSense script on reading pages, the verification tag and /ads.txt)
 //   NEXT_PUBLIC_ADSENSE_SLOT    the "data-ad-slot" number of a display ad unit you create in AdSense
 //                               (shows the ad boxes on reading pages; leave empty while waiting for approval)
 
@@ -26,7 +26,7 @@ export function adsTxtLine(client: string | null = ADSENSE_CLIENT): string | nul
 }
 
 /**
- * Pages that show an ad box: reading and browsing pages only. Never on a live board (play, puzzles,
+ * Pages that load the AdSense script and show an ad box: reading and browsing pages only. Never on a live board (play, puzzles,
  * analysis, endgame drills, opening practice happens on /openings/:slug but below the trainer), the
  * account pages, profiles, the leaderboard, contact, or /admin — ads next to a board you are clicking cause accidental clicks, which
  * AdSense penalises.

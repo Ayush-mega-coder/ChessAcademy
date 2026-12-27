@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ENDGAMES, getEndgame } from "@/data/endgames";
+import { ENDGAME_GUIDES } from "@/data/endgameGuides";
+import { EndgameGuide } from "@/components/endgames/EndgameGuide";
 import { EndgameTrainer } from "@/components/endgames/EndgameTrainer";
 import { Icon } from "@/components/ui/Icon";
 
@@ -35,6 +37,7 @@ export default async function EndgamePage({ params }: PageProps<"/endgames/[id]"
       <div className="mt-5">
         <EndgameTrainer drill={drill} nextId={next} />
       </div>
+      {ENDGAME_GUIDES[drill.id] && <EndgameGuide title={drill.title} guide={ENDGAME_GUIDES[drill.id]} />}
     </div>
   );
 }
