@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { startAccount, useAccount } from "@/lib/account/account";
@@ -12,6 +13,7 @@ import { recordAnalysis } from "@/lib/analysis/session";
 import { gameId, playerColor, resultFor, summariseGame, type PlayerGame } from "@/lib/report/games";
 import { cachedGame, saveGame } from "@/lib/report/cache";
 import { buildInsights } from "@/lib/report/insights";
+import { reportRecorder } from "@/lib/stats/report";
 import { InsightsView } from "./InsightsView";
 
 type Site = "chesscom" | "lichess";
@@ -57,6 +59,8 @@ function candidates(list: OnlineGame[], username: string): Candidate[] {
 
 export function PlayerReport() {
   const account = useAccount();
+  // The homepage button opens /report?games=20.
+  const wants20 = useSearchParams().get("games") === "20";
   // Always needs an account, even when single-game analysis is open. Local copies without accounts stay open.
   const canAnalyse = account.status === "signed-in" || account.status === "disabled";
   const { progress, hydrated } = useProgress();
@@ -66,7 +70,7 @@ export function PlayerReport() {
   const site: Site = chosenSite ?? (linked && !linked.chesscom && linked.lichess ? "lichess" : "chesscom");
   const [typedName, setUsername] = useState<string | null>(null);
   const username = typedName ?? linked?.[site] ?? "";
-  const [count, setCount] = useState<(typeof COUNTS)[number]>(10);
+  const [count, setCount] = useState<(typeof COUNTS)[number]>(wants20 ? 20 : 10);
   const [depthId, setDepthId] = useState<(typeof DEPTHS)[number]["id"]>("fast");
   const [run, setRun] = useState<Run>({ kind: "idle" });
   const [games, setGames] = useState<PlayerGame[]>([]);
@@ -112,6 +116,8 @@ export function PlayerReport() {
     const book: OpeningBook = await loadBook().catch(() => EMPTY_BOOK);
     const done: PlayerGame[] = [];
     let skipped = 0;
+    // Lets /admin show who has seen their report.
+    const record = reportRecorder({ runId: crypto.randomUUID(), site, username: name, requested: count });
     for (let i = 0; i < picked.length; i++) {
       if (c.signal.aborted) return;
       const { online, color, parsed } = picked[i];
@@ -137,8 +143,10 @@ export function PlayerReport() {
         done.push(game);
         // The report fills in game by game.
         setGames([...done]);
+        void record(done.length, false);
       } else skipped++;
     }
+    if (done.length) void record(done.length, true);
     setRun({ kind: "done", skipped });
   };
 
@@ -155,7 +163,7 @@ export function PlayerReport() {
         ) : (
           <>
             <p className="text-fog-100">Sign in to get your report. It&apos;s free.</p>
-            <LinkButton href="/login?next=/report" className="w-full">Sign in</LinkButton>
+            <LinkButton href={`/login?next=${encodeURIComponent(wants20 ? "/report?games=20" : "/report")}`} className="w-full">Sign in</LinkButton>
           </>
         )}
       </div>

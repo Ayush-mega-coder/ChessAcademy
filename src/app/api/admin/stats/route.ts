@@ -1,5 +1,5 @@
 import { adminClient } from "@/lib/online/server";
-import { ADMIN_TZ, buildUserStats, isAdminEmail, type AdminStats, type AnalysisStats, type AuthUserLite, type FeedbackItem, type PlayerVisits, buildReturning, type ProfileLite, type SiteStats } from "@/lib/stats/admin";
+import { ADMIN_TZ, buildUserStats, isAdminEmail, type AdminStats, type AnalysisStats, type AuthUserLite, type FeedbackItem, type PlayerVisits, buildReportViewers, buildReturning, type ProfileLite, type ReportRow, type SiteStats } from "@/lib/stats/admin";
 
 /** Dashboard numbers for the site owner. Anyone else gets a plain 404. */
 export async function GET(request: Request) {
@@ -65,6 +65,25 @@ export async function GET(request: Request) {
   const profileRows = ((profiles.data ?? []) as unknown as ProfileLite[]);
   const returning = pv.error ? null : buildReturning((pv.data ?? []) as PlayerVisits[], users, profileRows);
 
+  // Supabase returns at most 1000 rows at a time.
+  let reportRows: ReportRow[] | null = [];
+  for (let from = 0; from < 20_000; from += 1000) {
+    const { data, error } = await sb
+      .from("player_reports")
+      .select("created_at, user_id, site, chess_username, games_requested, games_analysed, finished")
+      .gte("created_at", since)
+      .order("id", { ascending: false })
+      .range(from, from + 999);
+    if (error) {
+      notes.push("Game report views aren't being saved yet: run supabase/migrations/0012_player_reports.sql in Supabase.");
+      reportRows = null;
+      break;
+    }
+    reportRows.push(...(data as ReportRow[]));
+    if (data.length < 1000) break;
+  }
+  const reports = reportRows && buildReportViewers(reportRows, users, profileRows);
+
   const body: AdminStats = {
     days,
     generatedAt: new Date().toISOString(),
@@ -73,6 +92,7 @@ export async function GET(request: Request) {
     analyses,
     feedback,
     returning,
+    reports,
     notes,
   };
   return Response.json(body, { headers: { "cache-control": "no-store" } });

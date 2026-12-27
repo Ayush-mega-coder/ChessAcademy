@@ -23,6 +23,9 @@ const EXPLORE = [
   { href: "/articles", icon: "spark", title: "Articles", text: "Short guides you can use in your next game" },
 ];
 
+/** Tighter on phones, so both analysis buttons fit side by side on one line. */
+const ANALYSE_BUTTON = "px-1.5! text-sm! gap-1.5! sm:px-6! sm:text-base! sm:gap-2!";
+
 export default function HomePage() {
 
   return (
@@ -39,15 +42,18 @@ export default function HomePage() {
               Improve Your Chess, <span className="text-gradient">One Move at a Time</span>
             </h1>
             <p className="mt-3 max-w-xl text-fog-300 sm:mt-5 sm:text-lg">Ten minutes a day. Puzzles, openings, endgames and real games.</p>
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-9 sm:flex sm:flex-row">
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-9 sm:max-w-lg">
               <LinkButton href="/play" size="lg">
                 <Icon name="knight" className="h-5 w-5" /> Play
               </LinkButton>
               <LinkButton href="/puzzles/themes" size="lg" variant="secondary">
                 <Icon name="puzzle" className="h-5 w-5" /> Tactics
               </LinkButton>
-              <LinkButton href="/board" size="lg" variant="secondary" className="col-span-2">
-                <Icon name="chart" className="h-5 w-5" /> Analyse your game
+              <LinkButton href="/board" size="lg" variant="secondary" className={ANALYSE_BUTTON}>
+                <Icon name="chart" className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" /> Analyse a game
+              </LinkButton>
+              <LinkButton href="/report?games=20" size="lg" variant="secondary" className={ANALYSE_BUTTON} data-testid="home-report">
+                <Icon name="trophy" className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" /> Analyse 20 games
               </LinkButton>
             </div>
             <dl className="mt-12 hidden max-w-md grid-cols-3 sm:grid gap-6 border-t border-white/5 pt-8">

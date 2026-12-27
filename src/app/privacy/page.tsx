@@ -34,6 +34,11 @@ export default function PrivacyPage() {
             your account and don&apos;t show it to other players. You can delete it at any time.
           </li>
           <li>
+            <strong>Game reports.</strong> When you run a report on your last 10 or 20 games, we record the Chess.com or
+            Lichess username you entered, the number of games and the time, linked to your account. The report itself
+            stays in your browser.
+          </li>
+          <li>
             <strong>Feedback.</strong> Messages sent through the feedback or contact form, along with any contact
             details you choose to add.
           </li>

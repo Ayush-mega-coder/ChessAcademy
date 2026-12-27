@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { startAccount, useAccount } from "@/lib/account/account";
 import { supabase } from "@/lib/account/supabase";
-import type { AdminStats, Person } from "@/lib/stats/admin";
+import type { AdminStats, Person, ReportViewer } from "@/lib/stats/admin";
 import { Avatar } from "@/components/account/Avatar";
 import { Button } from "@/components/ui/Button";
 import { BarChart } from "./BarChart";
@@ -202,6 +202,15 @@ function Body({ data }: { data: AdminStats }) {
           )}
         </Panel>
       </div>
+      <Panel title={`Who saw their game report${data.reports ? ` · ${data.reports.length}` : ""}`}>
+        {!data.reports ? (
+          <Empty>Run migration 0012 to see who views their 20-game report.</Empty>
+        ) : data.reports.length === 0 ? (
+          <Empty>Nobody has seen a report in the {range} yet.</Empty>
+        ) : (
+          <ReportViewers rows={data.reports} range={range} />
+        )}
+      </Panel>
       <Panel title="Players coming back">
         {!data.returning ? (
           <Empty>Run migration 0010 to see each player&apos;s visits.</Empty>
@@ -275,6 +284,68 @@ function Body({ data }: { data: AdminStats }) {
         Visits are counted by this site itself: an anonymous id per browser, a new visit after 30 minutes away, and time counted only while the tab is open and in use. Admin pages aren&apos;t counted. Days are in India time.
       </p>
     </>
+  );
+}
+
+const REPORT_FILTERS = [
+  { id: "20", label: "20 games" },
+  { id: "all", label: "10 or 20 games" },
+] as const;
+
+function ReportViewers({ rows, range }: { rows: ReportViewer[]; range: string }) {
+  const [filter, setFilter] = useState<(typeof REPORT_FILTERS)[number]["id"]>("20");
+  const shown = filter === "20" ? rows.filter((r) => r.reports20 > 0) : rows;
+  return (
+    <div data-testid="admin-reports">
+      <div className="mb-2 flex w-fit gap-1 rounded-lg bg-ink-900/60 p-1 text-xs" role="radiogroup" aria-label="Report length">
+        {REPORT_FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            role="radio"
+            aria-checked={filter === f.id}
+            onClick={() => setFilter(f.id)}
+            className={`rounded-md px-3 py-1.5 font-semibold ${filter === f.id ? "bg-ink-600 text-fog-50" : "text-fog-400"}`}
+          >
+            {f.label} · {f.id === "20" ? rows.filter((r) => r.reports20 > 0).length : rows.length}
+          </button>
+        ))}
+      </div>
+      {shown.length === 0 ? (
+        <Empty>Nobody has seen a 20-game report in the {range} yet.</Empty>
+      ) : (
+        <ul className="scroll-thin max-h-[32rem] divide-y divide-white/5 overflow-y-auto">
+          {shown.map((p) => (
+            <li key={p.id} className="flex items-center gap-3 py-2.5">
+              <Avatar url={p.avatar} name={p.name} size={28} />
+              <span className="min-w-0 flex-1">
+                <Link href={p.username ? `/u/${p.username}` : "#"} className="block truncate text-sm text-fog-100 hover:text-azure-200">{p.name}</Link>
+                <span className="block truncate text-xs text-fog-500">{p.email ?? ""}</span>
+                <a
+                  href={p.site === "lichess" ? `https://lichess.org/@/${p.chessUsername}` : `https://www.chess.com/member/${p.chessUsername}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block truncate text-xs text-azure-300 hover:text-azure-200"
+                >
+                  {p.chessUsername} on {p.site === "lichess" ? "Lichess" : "Chess.com"}
+                </a>
+              </span>
+              <span className="shrink-0 text-right text-xs tabular-nums text-fog-400">
+                {p.reports20 > 0 && <span className="block text-fog-200">{p.reports20} × 20 games</span>}
+                {p.reports10 > 0 && <span className="block text-fog-200">{p.reports10} × 10 games</span>}
+                <span className="block">{ago(p.at)}</span>
+                <span className={`block ${p.lastFinished ? "text-success" : "text-gold"}`}>
+                  {p.lastFinished ? "Finished" : "Left early"} · {p.lastAnalysed} of {p.lastRequested}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-[11px] text-fog-500">
+        Reports in the {range}. The time and progress are for each player&apos;s latest report. &quot;Left early&quot; also covers a report that is still running.
+      </p>
+    </div>
   );
 }
 

@@ -24,6 +24,12 @@ Run [`supabase/migrations/0007_game_analyses.sql`](../supabase/migrations/0007_g
 Counting starts from then; earlier analyses weren't recorded. A game counts when its report finishes, once per player
 and game (guests share one count per game). Only a fingerprint of the moves is stored.
 
+## Who saw their game report
+
+Run [`supabase/migrations/0012_player_reports.sql`](../supabase/migrations/0012_player_reports.sql) the same way as step 1.
+From then on, the "Who saw their game report" list shows each signed-in player who ran the 10/20-game report: their
+Chess.com or Lichess name, how many reports, when, and whether the latest one finished. Earlier reports weren't recorded.
+
 ## How visits are counted
 
 - Each browser gets an anonymous random id. A **visit** is a run of page views with no gap longer than 30 minutes

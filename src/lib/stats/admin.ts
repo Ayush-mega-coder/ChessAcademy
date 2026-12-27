@@ -210,6 +210,62 @@ export function buildReturning(rows: PlayerVisits[], users: AuthUserLite[], prof
     });
 }
 
+/** A row of player_reports: one run of the 10/20-game report. */
+export interface ReportRow {
+  created_at: string;
+  user_id: string;
+  site: string;
+  chess_username: string;
+  games_requested: number;
+  games_analysed: number;
+  finished: boolean;
+}
+
+/** One player who has seen their 10/20-game report; `at` is their latest one. */
+export interface ReportViewer extends Person {
+  /** Reports on the last 20 games, and on the last 10. */
+  reports20: number;
+  reports10: number;
+  site: string;
+  chessUsername: string;
+  lastRequested: number;
+  lastAnalysed: number;
+  lastFinished: boolean;
+}
+
+/** Groups report runs by player, latest first. */
+export function buildReportViewers(rows: ReportRow[], users: AuthUserLite[], profiles: ProfileLite[]): ReportViewer[] {
+  const userById = new Map(users.map((u) => [u.id, u]));
+  const profById = new Map(profiles.map((p) => [p.id, p]));
+  const out = new Map<string, ReportViewer>();
+  for (const r of [...rows].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))) {
+    let v = out.get(r.user_id);
+    if (!v) {
+      const u = userById.get(r.user_id);
+      const p = profById.get(r.user_id);
+      v = {
+        id: r.user_id,
+        name: p?.display_name || p?.username || u?.email?.split("@")[0] || "Player",
+        username: p?.username ?? null,
+        email: u?.email ?? null,
+        avatar: p?.avatar_url ?? null,
+        at: r.created_at,
+        reports20: 0,
+        reports10: 0,
+        site: r.site,
+        chessUsername: r.chess_username,
+        lastRequested: r.games_requested,
+        lastAnalysed: r.games_analysed,
+        lastFinished: r.finished,
+      };
+      out.set(r.user_id, v);
+    }
+    if (r.games_requested === 20) v.reports20++;
+    else v.reports10++;
+  }
+  return [...out.values()];
+}
+
 export interface FeedbackItem {
   id: number;
   created_at: string;
@@ -232,5 +288,7 @@ export interface AdminStats {
   feedback: FeedbackItem[] | null;
   /** Signed-in players' visits, newest first; null until migration 0010 has been run. */
   returning: ReturningPlayer[] | null;
+  /** Players who saw their 10/20-game report, latest first; null until migration 0012 has been run. */
+  reports: ReportViewer[] | null;
   notes: string[];
 }

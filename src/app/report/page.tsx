@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { PlayerReport } from "@/components/report/PlayerReport";
 import { PageHeader } from "@/components/ui/PageHeader";
 
@@ -17,7 +18,9 @@ export default function ReportPage() {
         description="Stockfish analyses your last 10 or 20 games and finds your strong points, your weaknesses, your best and worst openings — then tells you what to practise. Free with an account."
       />
       <div className="mt-8">
-        <PlayerReport />
+        <Suspense>
+          <PlayerReport />
+        </Suspense>
       </div>
     </div>
   );
