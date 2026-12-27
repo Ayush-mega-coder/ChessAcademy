@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/articles/[slug]">
   const { slug } = await params;
   const article = getArticle(slug);
   if (!article) return { title: "Article not found" };
-  return { title: article.title, description: article.description };
+  return { title: article.title, description: article.description, authors: [{ name: "Ayush Purohit", url: "/about" }] };
 }
 
 function diagramFen(d: NonNullable<ArticleSection["diagram"]>): string {
@@ -36,6 +36,10 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[slug
         <Icon name="arrow" className="h-4 w-4 rotate-180" /> All articles
       </Link>
       <PageHeader title={article.title} description={article.description} />
+      <p className="mt-4 text-sm text-fog-400">
+        By{" "}
+        <Link href="/about#author" className="text-azure-300 hover:text-azure-200">Ayush Purohit</Link>
+      </p>
       <div className="mt-8 text-lg leading-relaxed text-fog-200">
         {article.sections.map((s, i) => (
           <section key={i} className={s.heading ? "mt-10" : "mt-5"}>

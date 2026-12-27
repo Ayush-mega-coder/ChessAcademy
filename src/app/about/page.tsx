@@ -53,6 +53,14 @@ export default function AboutPage() {
           Beginners who want a clear path, and club players who want structured practice. The learning paths on the{" "}
           <Link href="/learn">Learn</Link> page tell you what to work on next.
         </p>
+        <h2 id="author">Who runs it</h2>
+        <p>
+          Hi, I&apos;m Ayush Purohit, and I run 64 Squares. I love chess, and I love creating content about it. This site is
+          where I bring the two together: puzzles, lessons and guides that anyone can use for free.
+        </p>
+        <p>
+          If something here helped you, or you spotted a mistake, <Link href="/contact">write to me</Link>.
+        </p>
         <h2>Credits</h2>
         <p>
           Library puzzles come from the open Lichess puzzle database, and analysis runs on the open-source Stockfish
