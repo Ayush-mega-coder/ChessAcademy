@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Activity, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Chess } from "chess.js";
 import type { Arrow } from "react-chessboard";
@@ -42,6 +42,16 @@ function validFen(fen: string): string | null {
   }
 }
 
+/** Marks a running game in the address, so the browser's Back button returns to the level choice. */
+const GAME_PARAM = "game";
+
+function urlWithGame(on: boolean) {
+  const url = new URL(window.location.href);
+  if (on) url.searchParams.set(GAME_PARAM, "1");
+  else url.searchParams.delete(GAME_PARAM);
+  return `${url.pathname}${url.search}`;
+}
+
 export function PlayComputer() {
   const params = useSearchParams();
   const initialFen = params.get("fen");
@@ -52,6 +62,11 @@ export function PlayComputer() {
   const [fenError, setFenError] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [gameId, setGameId] = useState(0);
+  const playing = settings !== null && params.has(GAME_PARAM);
+
+  useEffect(() => {
+    if (playing) document.getElementById("play-area")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [playing]);
 
   const start = (sameAs?: Settings) => {
     if (sameAs) {
@@ -72,93 +87,105 @@ export function PlayComputer() {
     const userColor = colorChoice === "random" ? (Math.random() < 0.5 ? "w" : "b") : colorChoice;
     setSettings({ level: getLevel(levelId), userColor, startFen });
     setGameId((g) => g + 1);
-    requestAnimationFrame(() => document.getElementById("play-area")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    // After a refresh the address can already say "game"; don't add a second step for Back then.
+    if (!params.has(GAME_PARAM)) window.history.pushState(null, "", urlWithGame(true));
   };
 
-  if (!settings) {
-    return (
-      <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <section className="glass rounded-2xl p-5 sm:p-6">
-          <h2 className="font-display text-xl font-semibold text-fog-50">Choose your opponent</h2>
-          <div className="mt-4 grid gap-2">
-            {ENGINE_LEVELS.map((l) => (
-              <button
-                key={l.id}
-                type="button"
-                onClick={() => setLevelId(l.id)}
-                aria-pressed={levelId === l.id}
-                data-testid={`level-${l.id}`}
-                className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-left ring-1 transition ${
-                  levelId === l.id ? "bg-azure-500/20 ring-azure-400/50" : "bg-ink-800/60 ring-white/10 hover:ring-azure-400/30"
+  const newGame = () => {
+    setSettings(null);
+    window.history.replaceState(null, "", urlWithGame(false));
+  };
+
+  const setup = (
+    <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1.3fr_1fr]">
+      <section className="glass rounded-2xl p-5 sm:p-6">
+        <h2 className="font-display text-xl font-semibold text-fog-50">Choose your opponent</h2>
+        <div className="mt-4 grid gap-2">
+          {ENGINE_LEVELS.map((l) => (
+            <button
+              key={l.id}
+              type="button"
+              onClick={() => setLevelId(l.id)}
+              aria-pressed={levelId === l.id}
+              data-testid={`level-${l.id}`}
+              className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-left ring-1 transition ${
+                levelId === l.id ? "bg-azure-500/20 ring-azure-400/50" : "bg-ink-800/60 ring-white/10 hover:ring-azure-400/30"
+              }`}
+            >
+              <span>
+                <span className="block font-semibold text-fog-50">{l.label}</span>
+                <span className="block text-xs text-fog-400">{l.description}</span>
+              </span>
+              <span className="shrink-0 rounded-lg bg-ink-900/70 px-2 py-1 font-mono text-xs text-fog-300">{l.elo}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className="glass flex flex-col rounded-2xl p-5 sm:p-6">
+        <h2 className="font-display text-xl font-semibold text-fog-50">Play as</h2>
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {(
+            [
+              ["w", "White"],
+              ["random", "Random"],
+              ["b", "Black"],
+            ] as const
+          ).map(([c, label]) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setColorChoice(c)}
+              aria-pressed={colorChoice === c}
+              className={`flex flex-col items-center gap-2 rounded-xl py-3 text-sm ring-1 transition ${
+                colorChoice === c ? "bg-azure-500/20 text-fog-50 ring-azure-400/50" : "bg-ink-800/60 text-fog-300 ring-white/10 hover:ring-azure-400/30"
+              }`}
+            >
+              <span
+                className={`h-7 w-7 rounded-full ring-1 ring-white/30 ${
+                  c === "w" ? "bg-white" : c === "b" ? "bg-ink-950" : "bg-gradient-to-r from-white from-50% to-ink-950 to-50%"
                 }`}
-              >
-                <span>
-                  <span className="block font-semibold text-fog-50">{l.label}</span>
-                  <span className="block text-xs text-fog-400">{l.description}</span>
-                </span>
-                <span className="shrink-0 rounded-lg bg-ink-900/70 px-2 py-1 font-mono text-xs text-fog-300">{l.elo}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-        <section className="glass flex flex-col rounded-2xl p-5 sm:p-6">
-          <h2 className="font-display text-xl font-semibold text-fog-50">Play as</h2>
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            {(
-              [
-                ["w", "White"],
-                ["random", "Random"],
-                ["b", "Black"],
-              ] as const
-            ).map(([c, label]) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setColorChoice(c)}
-                aria-pressed={colorChoice === c}
-                className={`flex flex-col items-center gap-2 rounded-xl py-3 text-sm ring-1 transition ${
-                  colorChoice === c ? "bg-azure-500/20 text-fog-50 ring-azure-400/50" : "bg-ink-800/60 text-fog-300 ring-white/10 hover:ring-azure-400/30"
-                }`}
-              >
-                <span
-                  className={`h-7 w-7 rounded-full ring-1 ring-white/30 ${
-                    c === "w" ? "bg-white" : c === "b" ? "bg-ink-950" : "bg-gradient-to-r from-white from-50% to-ink-950 to-50%"
-                  }`}
-                />
-                {label}
-              </button>
-            ))}
-          </div>
-          <button type="button" className="mt-5 self-start text-sm text-azure-300 hover:text-azure-200" onClick={() => setShowFen((v) => !v)}>
-            {showFen ? "− Start from the normal position" : "+ Start from a custom position (FEN)"}
-          </button>
-          {showFen && (
-            <div className="mt-2">
-              <input
-                value={fenText}
-                onChange={(e) => setFenText(e.target.value)}
-                placeholder="Paste a FEN, e.g. 8/8/8/4k3/8/8/8/3QK3 w - - 0 1"
-                className="w-full rounded-lg bg-ink-900/80 px-3 py-2 font-mono text-xs text-fog-100 ring-1 ring-white/10 focus:outline-none focus:ring-azure-400"
-                aria-label="Starting position FEN"
               />
-              {fenError && <p className="mt-1 text-xs text-danger">{fenError}</p>}
-            </div>
-          )}
-          <Button size="lg" className="mt-6 w-full lg:mt-auto" onClick={() => start()} data-testid="play-start">
-            <Icon name="play" className="h-5 w-5" /> Play {getLevel(levelId).label}
-          </Button>
-        </section>
-      </div>
-    );
-  }
+              {label}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="mt-5 self-start text-sm text-azure-300 hover:text-azure-200" onClick={() => setShowFen((v) => !v)}>
+          {showFen ? "− Start from the normal position" : "+ Start from a custom position (FEN)"}
+        </button>
+        {showFen && (
+          <div className="mt-2">
+            <input
+              value={fenText}
+              onChange={(e) => setFenText(e.target.value)}
+              placeholder="Paste a FEN, e.g. 8/8/8/4k3/8/8/8/3QK3 w - - 0 1"
+              className="w-full rounded-lg bg-ink-900/80 px-3 py-2 font-mono text-xs text-fog-100 ring-1 ring-white/10 focus:outline-none focus:ring-azure-400"
+              aria-label="Starting position FEN"
+            />
+            {fenError && <p className="mt-1 text-xs text-danger">{fenError}</p>}
+          </div>
+        )}
+        <Button size="lg" className="mt-6 w-full lg:mt-auto" onClick={() => start()} data-testid="play-start">
+          <Icon name="play" className="h-5 w-5" /> Play {getLevel(levelId).label}
+        </Button>
+      </section>
+    </div>
+  );
 
   return (
-    <GameView
-      key={gameId}
-      settings={settings}
-      onRematch={() => start({ ...settings, userColor: settings.userColor === "w" ? "b" : "w" })}
-      onNewGame={() => setSettings(null)}
-    />
+    <>
+      {!playing && setup}
+      {/* Kept while hidden, so Forward resumes the game after an accidental Back. */}
+      {settings && (
+        <Activity mode={playing ? "visible" : "hidden"}>
+          <GameView
+            key={gameId}
+            settings={settings}
+            onRematch={() => start({ ...settings, userColor: settings.userColor === "w" ? "b" : "w" })}
+            onNewGame={newGame}
+          />
+        </Activity>
+      )}
+    </>
   );
 }
 
