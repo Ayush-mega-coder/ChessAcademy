@@ -252,11 +252,11 @@ export function GameAnalysis() {
     setProgress(null);
   };
 
-  const loadGame = (game: ParsedGame) => {
+  const loadGame = (game: ParsedGame, color?: Color) => {
     cancelReview();
     setRetry(null);
     g.load(game.startFen, game.sans, game.headers);
-    const hero = game.headers.Black && /\b(you|me)\b/i.test(game.headers.Black) ? "black" : "white";
+    const hero = color ? (color === "w" ? "white" : "black") : game.headers.Black && /\b(you|me)\b/i.test(game.headers.Black) ? "black" : "white";
     setOrientation(hero);
   };
 

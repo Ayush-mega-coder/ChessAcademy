@@ -1,9 +1,12 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import { accountsEnabled } from "@/lib/account/supabase";
 import { useProgress } from "@/lib/progress/useProgress";
 import { Button } from "@/components/ui/Button";
 import { describeGame, fetchChessComGames, fetchLichessGames, parseGame, splitPgn, type OnlineGame, type ParsedGame } from "@/lib/analysis/pgn";
+
+import { SiteGames } from "./SiteGames";
 
 type Msg = { tone: "ok" | "err"; text: string } | null;
 
@@ -19,7 +22,8 @@ export function ImportPanel({
 }: {
   fen: string;
   pgn: string;
-  onLoadGame: (game: ParsedGame) => void;
+  /** `color` is the player's side, when known. */
+  onLoadGame: (game: ParsedGame, color?: "w" | "b") => void;
   onLoadFen: (fen: string) => string | null;
   /** Shown under the loaded game (the "Analyse game" controls). */
   children?: ReactNode;
@@ -33,6 +37,7 @@ export function ImportPanel({
   const [message, setMessage] = useState<Msg>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [chosenSite, setSite] = useState<"chesscom" | "lichess" | null>(null);
+  const [here, setHere] = useState(false);
   // Default to the player's linked Chess.com / Lichess account (Settings → Chess Elo).
   const site = chosenSite ?? (linked && !linked.chesscom && linked.lichess ? "lichess" : "chesscom");
   const [typedName, setUsername] = useState<string | null>(null);
@@ -41,7 +46,7 @@ export function ImportPanel({
   const [online, setOnline] = useState<{ loading: boolean; games: OnlineGame[]; error: string | null }>({ loading: false, games: [], error: null });
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const loadText = (text: string) => {
+  const loadText = (text: string, color?: "w" | "b") => {
     const parts = splitPgn(text);
     if (!parts.length) {
       setMessage({ tone: "err", text: "Paste a PGN first." });
@@ -49,7 +54,7 @@ export function ImportPanel({
     }
     try {
       const game = parseGame(parts[0]);
-      onLoadGame(game);
+      onLoadGame(game, color);
       if (parts.length > 1) {
         setGames(
           parts.map((p, i) => {
@@ -121,13 +126,32 @@ export function ImportPanel({
             <button
               key={id}
               type="button"
-              onClick={() => setSite(id)}
-              className={`flex-1 rounded-md px-2 py-1.5 font-semibold ${site === id ? "bg-ink-600 text-fog-50" : "text-fog-400"}`}
+              onClick={() => {
+                setSite(id);
+                setHere(false);
+              }}
+              aria-pressed={!here && site === id}
+              className={`flex-1 rounded-md px-2 py-1.5 font-semibold ${!here && site === id ? "bg-ink-600 text-fog-50" : "text-fog-400"}`}
             >
               {id === "chesscom" ? "Chess.com" : "Lichess"}
             </button>
           ))}
+          {accountsEnabled && (
+            <button
+              type="button"
+              onClick={() => setHere(true)}
+              aria-pressed={here}
+              data-testid="site-64squares"
+              className={`flex-1 rounded-md px-2 py-1.5 font-semibold ${here ? "bg-ink-600 text-fog-50" : "text-fog-400"}`}
+            >
+              64 Squares
+            </button>
+          )}
         </div>
+        {here ? (
+          <SiteGames onPick={loadText} />
+        ) : (
+        <>
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -173,6 +197,8 @@ export function ImportPanel({
           </ul>
         )}
         <p className="text-[11px] text-fog-500">Uses the public Chess.com and Lichess APIs. Only finished, standard-chess games are listed.</p>
+        </>
+        )}
       </div>
 
       <div className={tab === "pgn" ? "" : "hidden"}>

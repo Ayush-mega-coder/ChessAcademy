@@ -16,7 +16,7 @@ export default function BoardPage() {
       <PageHeader
         eyebrow="Analysis board"
         title="Analyse your games"
-        description={`Pull in your Chess.com or Lichess games or paste a PGN, then get a move-by-move report from Stockfish — or just explore any position with the live engine. ${ANALYSIS_NEEDS_SIGN_IN ? "Free with an account." : "Free, no account needed."}`}
+        description={`Pick a game you played here, on Chess.com or on Lichess, or paste a PGN. Get a move-by-move report from Stockfish, or explore any position. ${ANALYSIS_NEEDS_SIGN_IN ? "Free with an account." : "Free, no account needed."}`}
       >
         <LinkButton href="/report" variant="secondary">Report on my last 20 games →</LinkButton>
       </PageHeader>
