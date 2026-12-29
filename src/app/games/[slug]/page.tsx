@@ -5,6 +5,7 @@ import { FAMOUS_GAMES, getFamousGame } from "@/data/games";
 import { GameViewer } from "@/components/games/GameViewer";
 import { AnnotatedLine } from "@/components/ui/AnnotatedLine";
 import { GAME_LESSONS } from "@/data/gameLessons";
+import { breadcrumbs, JsonLd } from "@/components/seo/JsonLd";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 
@@ -31,6 +32,7 @@ export default async function FamousGamePage({ params }: PageProps<"/games/[slug
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
+      <JsonLd data={breadcrumbs([["Famous games", "/games"], [game.title, `/games/${game.slug}`]])} />
       <Link href="/games" className="inline-flex items-center gap-1 text-sm text-fog-400 hover:text-fog-100">
         <Icon name="arrow" className="h-4 w-4 rotate-180" /> All famous games
       </Link>

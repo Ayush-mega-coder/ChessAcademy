@@ -5,7 +5,7 @@ import { ANALYSIS_NEEDS_SIGN_IN } from "@/lib/features";
 import { LinkButton } from "@/components/ui/Button";
 
 export const metadata: Metadata = {
-  title: "Analysis Board",
+  title: "Free Chess Game Analysis with Stockfish",
   description:
     "Import a PGN or your Chess.com / Lichess games and get a full game report: accuracy, brilliant and great moves, book moves, inaccuracies, mistakes and blunders, with live Stockfish lines.",
 };

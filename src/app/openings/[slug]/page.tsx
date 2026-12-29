@@ -5,6 +5,8 @@ import { OPENINGS, getOpening } from "@/data/openings";
 import { OpeningTrainer } from "@/components/openings/OpeningTrainer";
 import { Badge, difficultyTone } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
+import { InPageAd } from "@/components/ads/AdSlot";
+import { breadcrumbs, JsonLd } from "@/components/seo/JsonLd";
 import { AnnotatedLine } from "@/components/ui/AnnotatedLine";
 
 // Pages are prerendered for every known slug; reading params is expected here.
@@ -18,7 +20,11 @@ export async function generateMetadata({ params }: PageProps<"/openings/[slug]">
   const { slug } = await params;
   const opening = getOpening(slug);
   if (!opening) return { title: "Opening not found" };
-  return { title: `${opening.name} (${opening.eco})`, description: opening.tagline };
+  const traps = opening.lessons.some((l) => l.kind === "mistake");
+  return {
+    title: `${opening.name}: Moves, Plans and ${traps ? "Traps" : "Variations"}`,
+    description: `Learn the ${opening.name} (${opening.eco}) with ${opening.lessons.length} free interactive lessons: main moves, ${traps ? "plans and traps" : "variations and plans"}. ${opening.tagline}`,
+  };
 }
 
 export default async function OpeningPage({ params }: PageProps<"/openings/[slug]">) {
@@ -31,6 +37,7 @@ export default async function OpeningPage({ params }: PageProps<"/openings/[slug
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <JsonLd data={breadcrumbs([["Openings", "/openings"], [opening.name, `/openings/${opening.slug}`]])} />
       <Link href="/openings" className="inline-flex items-center gap-1 text-sm text-fog-400 hover:text-fog-100">
         <Icon name="arrow" className="h-4 w-4 rotate-180" /> All courses
       </Link>
@@ -81,6 +88,8 @@ export default async function OpeningPage({ params }: PageProps<"/openings/[slug
           ))}
         </div>
       </section>
+
+      <InPageAd />
 
       <section className="glass mt-6 rounded-2xl p-6 sm:p-8">
         <h2 className="font-display text-2xl font-semibold text-fog-50">Variations explained</h2>

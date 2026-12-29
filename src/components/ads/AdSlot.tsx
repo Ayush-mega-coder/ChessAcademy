@@ -11,7 +11,7 @@ declare global {
 }
 
 /** One responsive AdSense display unit. Renders nothing until ads are configured (see src/lib/ads.ts). */
-function AdUnit({ path }: { path: string }) {
+function AdUnit({ path, className }: { path: string; className: string }) {
   const ref = useRef<HTMLModElement>(null);
 
   useEffect(() => {
@@ -25,7 +25,7 @@ function AdUnit({ path }: { path: string }) {
   }, [path]);
 
   return (
-    <div className="ad-slot mx-auto mt-16 max-w-5xl px-4 sm:px-6 lg:px-8" data-testid="ad-slot">
+    <div className={`ad-slot ${className}`} data-testid="ad-slot">
       <p className="mb-1 text-center text-[10px] uppercase tracking-[0.2em] text-fog-500">Advertisement</p>
       <ins
         ref={ref}
@@ -45,5 +45,12 @@ export function AdSlot() {
   const path = usePathname() ?? "/";
   if (!ADS_ON || !showsAd(path)) return null;
   // key=path: a fresh unit on each page, since AdSense fills each <ins> only once.
-  return <AdUnit key={path} path={path} />;
+  return <AdUnit key={path} path={path} className="mx-auto mt-16 max-w-5xl px-4 sm:px-6 lg:px-8" />;
+}
+
+/** The same ad unit between two sections of a long page. Put it well away from boards, buttons and forms. */
+export function InPageAd() {
+  const path = usePathname() ?? "/";
+  if (!ADS_ON || !showsAd(path)) return null;
+  return <AdUnit key={path} path={path} className="my-12" />;
 }

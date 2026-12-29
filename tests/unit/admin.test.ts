@@ -21,6 +21,7 @@ describe("visit events", () => {
     expect(referrerHost("https://www.google.com/search?q=chess", "64squares.online")).toBe("google.com");
     expect(referrerHost("https://64squares.online/board", "64squares.online")).toBeNull();
     expect(referrerHost("android-app://com.whatsapp/", "64squares.online")).toBe("whatsapp");
+    expect(referrerHost("https://accounts.google.com/", "64squares.online")).toBeNull();
     expect(referrerHost("", "64squares.online")).toBeNull();
   });
   it("tells phones from desktops", () => {
@@ -43,8 +44,8 @@ describe("admin numbers", () => {
       { id: "c", email: "c@x.com", created_at: "2026-10-01T01:00:00Z", last_sign_in_at: null },
     ];
     const profiles = [
-      { id: "a", username: "ann", display_name: "Ann", avatar_url: null, games_played: 2, current_streak: 1, updated_at: "2026-12-06T05:00:00Z", solved: 10 },
-      { id: "b", username: "bob", display_name: null, avatar_url: null, games_played: 0, current_streak: 0, updated_at: "2026-11-01T00:00:00Z", solved: 0 },
+      { id: "a", username: "ann", display_name: "Ann", avatar_url: null, games_played: 2, current_streak: 1, updated_at: "2026-12-06T05:00:00Z", solved: 10, active_days: ["2026-12-05"] },
+      { id: "b", username: "bob", display_name: null, avatar_url: null, games_played: 0, current_streak: 0, updated_at: "2026-12-06T00:00:00Z", solved: 0, active_days: ["2026-11-01"] },
     ];
     const s = buildUserStats(users, profiles, ["2026-12-06T02:00:00Z", "2026-11-01T00:00:00Z"], { days: 7, now });
     expect(s.players).toBe(3);
@@ -52,6 +53,8 @@ describe("admin numbers", () => {
     expect(s.newInRange).toBe(2);
     expect(s.signedIn).toEqual({ day: 1, week: 2, month: 2 });
     expect(s.activeInRange).toBe(1);
+    // Playing or analysing counts too; deleted accounts don't.
+    expect(buildUserStats(users, profiles, [], { days: 7, now, playedOrAnalysed: ["c", "a", "gone"] }).activeInRange).toBe(2);
     expect(s.gamesInRange).toBe(1);
     expect(s.puzzlesSolved).toBe(10);
     expect(s.signupsDaily.at(-1)).toEqual({ day: "2026-12-06", value: 1 });

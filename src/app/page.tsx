@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { JsonLd, website } from "@/components/seo/JsonLd";
 import { HomeDailyPuzzle } from "@/components/home/HomeDailyPuzzle";
 import { LinkButton } from "@/components/ui/Button";
 import { SectionHeading } from "@/components/ui/Card";
@@ -30,6 +31,7 @@ export default function HomePage() {
 
   return (
     <>
+      <JsonLd data={website()} />
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="bg-grid absolute inset-0" aria-hidden="true" />

@@ -20,11 +20,12 @@ const PATHS: Record<string, string> = {
   home: "M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5",
   share: "M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13",
   clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4v5l3 2",
+  search: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L20.5 20.5",
   undo: "M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3",
   knight: "M8 21h10v-2c0-4-1-7-3-9l1-4-3 1-2-3-1 4c-3 2-5 5-5 7l3 1 2-2c1 1 1 2-2 5v2z",
 };
 
-const STROKED = new Set(["book", "chart", "check", "lock", "arrow", "target", "flag", "users", "home", "share", "clock", "undo"]);
+const STROKED = new Set(["book", "chart", "check", "lock", "arrow", "target", "flag", "users", "home", "share", "clock", "undo", "search"]);
 
 export function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof PATHS | string; className?: string }) {
   const d = PATHS[name] ?? PATHS.spark;

@@ -6,6 +6,7 @@ export const MORE_ARTICLES: Article[] = [
     slug: "opening-principles",
     title: "How to play the opening without memorising moves",
     description: "Four habits that get you to a good middlegame against any opening, and what to do when your opponent ignores them.",
+    published: "2026-12-27",
     sections: [
       {
         paragraphs: [
@@ -73,6 +74,7 @@ export const MORE_ARTICLES: Article[] = [
     slug: "stop-scholars-mate",
     title: "How to stop Scholar's Mate and get a better game",
     description: "The four-move checkmate explained, three ways to meet it, and why the attacker usually ends up worse.",
+    published: "2026-12-27",
     sections: [
       {
         paragraphs: [
@@ -140,6 +142,7 @@ export const MORE_ARTICLES: Article[] = [
     slug: "how-to-calculate",
     title: "How to calculate: checks, captures, threats",
     description: "A simple order for looking at moves, how far to look, and a famous trap that shows why captures deserve a second look.",
+    published: "2026-12-27",
     sections: [
       {
         paragraphs: [
@@ -210,6 +213,7 @@ export const MORE_ARTICLES: Article[] = [
     slug: "when-to-trade-pieces",
     title: "When to trade pieces and when to keep them",
     description: "Equal trades are rarely equal. Five questions that tell you whether an exchange helps you or your opponent.",
+    published: "2026-12-27",
     sections: [
       {
         paragraphs: [
@@ -277,6 +281,7 @@ export const MORE_ARTICLES: Article[] = [
     slug: "how-to-win-won-games",
     title: "How to win when you are already winning",
     description: "Being a piece up isn't the same as winning. A calm method for turning an advantage into a full point.",
+    published: "2026-12-27",
     sections: [
       {
         paragraphs: [
@@ -341,6 +346,7 @@ export const MORE_ARTICLES: Article[] = [
     slug: "how-to-make-a-plan",
     title: "What to do when you don't know what to do",
     description: "The opening is over and nothing is being attacked. How to find a useful plan in under a minute.",
+    published: "2026-12-27",
     sections: [
       {
         paragraphs: [
@@ -408,6 +414,7 @@ export const MORE_ARTICLES: Article[] = [
     slug: "pawn-structure-basics",
     title: "Pawn structure: weak pawns, strong pawns and what to do with them",
     description: "Passed, isolated, doubled and backward pawns in plain language, with a plan for each.",
+    published: "2026-12-27",
     sections: [
       {
         paragraphs: [
@@ -476,6 +483,7 @@ export const MORE_ARTICLES: Article[] = [
     slug: "clock-management",
     title: "How to stop losing on time",
     description: "Where the minutes really go, how to split your time, and what to do when only seconds are left.",
+    published: "2026-12-27",
     sections: [
       {
         paragraphs: [
@@ -540,6 +548,7 @@ export const MORE_ARTICLES: Article[] = [
     slug: "basic-checkmates-in-order",
     title: "The basic checkmates, and the order to learn them in",
     description: "Which mates you really need, which can wait, and the patterns that finish middlegames.",
+    published: "2026-12-27",
     sections: [
       {
         paragraphs: [
@@ -611,6 +620,7 @@ export const MORE_ARTICLES: Article[] = [
     slug: "first-opening-repertoire",
     title: "How to build your first opening repertoire",
     description: "One opening as White, two answers as Black, and how to learn them without drowning in theory.",
+    published: "2026-12-27",
     sections: [
       {
         paragraphs: [

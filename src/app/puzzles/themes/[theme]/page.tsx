@@ -6,6 +6,7 @@ import { ThemeTrainer } from "@/components/puzzles/ThemeTrainer";
 import { ThemeGuide } from "@/components/puzzles/ThemeGuide";
 import { THEME_GUIDES } from "@/data/themeGuides";
 import { Badge } from "@/components/ui/Badge";
+import { breadcrumbs, JsonLd } from "@/components/seo/JsonLd";
 import { Icon } from "@/components/ui/Icon";
 
 // Pages are prerendered for every known slug; reading params is expected here.
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: PageProps<"/puzzles/themes/[t
   const { theme } = await params;
   const info = THEME_BY_KEY[theme];
   if (!info) return { title: "Theme not found" };
-  return { title: `${info.label} puzzles`, description: info.description };
+  return { title: `${info.label}: Free Chess Puzzles`, description: info.description };
 }
 
 export default async function ThemePage({ params }: PageProps<"/puzzles/themes/[theme]">) {
@@ -29,6 +30,7 @@ export default async function ThemePage({ params }: PageProps<"/puzzles/themes/[
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
+      <JsonLd data={breadcrumbs([["Chess tactics", "/puzzles/themes"], [info.label, `/puzzles/themes/${info.key}`]])} />
       <Link href="/puzzles/themes" className="inline-flex items-center gap-1 text-sm text-fog-400 hover:text-fog-100">
         <Icon name="arrow" className="h-4 w-4 rotate-180" /> All themes
       </Link>

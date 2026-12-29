@@ -15,6 +15,7 @@ import { useAccount } from "@/lib/account/account";
 import { BuyMeACoffee } from "@/components/support/BuyMeACoffee";
 
 const LINKS = [
+  { href: "/board", label: "Analyse", match: ["/board", "/report"] },
   { href: "/puzzles/themes", label: "Puzzles", match: ["/puzzles"] },
   { href: "/openings", label: "Openings", match: ["/openings"] },
   { href: "/endgames", label: "Endgames", match: ["/endgames"] },
@@ -26,6 +27,13 @@ const LINKS = [
 
 /** Full menu for small screens, grouped like the site structure. */
 const MENU: { title: string; links: { href: string; label: string }[] }[] = [
+  {
+    title: "Analyse",
+    links: [
+      { href: "/board", label: "Analyse a game" },
+      { href: "/report", label: "Report on my last 20 games" },
+    ],
+  },
   {
     title: "Puzzles",
     links: [
@@ -50,10 +58,9 @@ const MENU: { title: string; links: { href: string; label: string }[] }[] = [
     links: [
       { href: "/play", label: "Play the computer" },
       { href: "/play/friend", label: "Play a friend online" },
-      { href: "/board", label: "Analysis board" },
     ],
   },
-  { title: "You", links: [{ href: "/dashboard", label: "My progress" }, { href: "/report", label: "My game report" }] },
+  { title: "You", links: [{ href: "/dashboard", label: "My progress" }] },
 ];
 
 function isActive(pathname: string, href: string, match?: string[]) {
@@ -98,7 +105,7 @@ export function Navbar() {
             <li key={l.href}>
               <Link
                 href={l.href}
-                className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                className={`rounded-lg px-2.5 py-2 text-sm font-medium transition-colors xl:px-3 ${
                   isActive(pathname, l.href, l.match) ? "bg-azure-500/15 text-azure-200" : "text-fog-300 hover:bg-white/5 hover:text-fog-50"
                 }`}
               >
@@ -110,7 +117,7 @@ export function Navbar() {
         <div className="flex shrink-0 items-center gap-2">
           <Link
             href="/dashboard"
-            className="hidden items-center gap-3 rounded-xl bg-ink-700/60 px-3 py-1.5 text-xs ring-1 ring-white/10 transition hover:ring-azure-300/30 sm:flex"
+            className="hidden items-center gap-3 rounded-xl bg-ink-700/60 px-3 py-1.5 text-xs ring-1 ring-white/10 transition hover:ring-azure-300/30 sm:flex lg:hidden xl:flex"
             aria-label="Your streak and Elo"
           >
             <span className="flex items-center gap-1 text-gold" data-testid="nav-streak">

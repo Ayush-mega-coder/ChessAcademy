@@ -5,6 +5,7 @@ import { ENDGAMES, getEndgame } from "@/data/endgames";
 import { ENDGAME_GUIDES } from "@/data/endgameGuides";
 import { EndgameGuide } from "@/components/endgames/EndgameGuide";
 import { EndgameTrainer } from "@/components/endgames/EndgameTrainer";
+import { breadcrumbs, JsonLd } from "@/components/seo/JsonLd";
 import { Icon } from "@/components/ui/Icon";
 
 // Pages are prerendered for every known slug; reading params is expected here.
@@ -30,6 +31,7 @@ export default async function EndgamePage({ params }: PageProps<"/endgames/[id]"
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <JsonLd data={breadcrumbs([["Endgames", "/endgames"], [drill.title, `/endgames/${drill.id}`]])} />
       <Link href="/endgames" className="inline-flex items-center gap-1 text-sm text-fog-400 hover:text-fog-100">
         <Icon name="arrow" className="h-4 w-4 rotate-180" /> All endgames
       </Link>

@@ -12,6 +12,9 @@ export interface Article {
   slug: string;
   title: string;
   description: string;
+  /** YYYY-MM-DD. Set `updated` when you change what an article says. */
+  published: string;
+  updated?: string;
   sections: ArticleSection[];
   links: { href: string; label: string }[];
 }
@@ -21,6 +24,8 @@ export const ARTICLES: Article[] = [
     slug: "stop-blundering-pieces",
     title: "How to stop blundering pieces",
     description: "A short checklist to run before every move, with an opening trap that shows why it works.",
+    published: "2026-12-22",
+    updated: "2026-12-27",
     sections: [
       {
         paragraphs: [
@@ -94,6 +99,8 @@ export const ARTICLES: Article[] = [
     slug: "caro-kann-plans-for-beginners",
     title: "Caro-Kann plans for beginners",
     description: "What to do after the opening moves run out: bishop first, solid pawns, then the ...c5 break.",
+    published: "2026-12-22",
+    updated: "2026-12-27",
     sections: [
       {
         paragraphs: [
@@ -168,6 +175,8 @@ export const ARTICLES: Article[] = [
     slug: "how-to-analyse-your-own-games",
     title: "How to analyse your own games",
     description: "Think first, use the engine second, and leave each game with one lesson you can use.",
+    published: "2026-12-22",
+    updated: "2026-12-27",
     sections: [
       {
         paragraphs: [
@@ -235,6 +244,8 @@ export const ARTICLES: Article[] = [
     slug: "king-and-pawn-endings",
     title: "King and pawn endings: two ideas you need",
     description: "The rule of the square and the opposition, explained with two simple positions.",
+    published: "2026-12-22",
+    updated: "2026-12-27",
     sections: [
       {
         paragraphs: [
@@ -301,6 +312,8 @@ export const ARTICLES: Article[] = [
     slug: "ten-minute-training-routine",
     title: "A ten-minute training routine",
     description: "What to do with a short daily session, and how to change it as you improve.",
+    published: "2026-12-22",
+    updated: "2026-12-27",
     sections: [
       {
         paragraphs: [

@@ -6,11 +6,11 @@ import { Icon } from "@/components/ui/Icon";
 
 const TABS = [
   { href: "/", label: "Home", icon: "home", match: (p: string) => p === "/" },
+  { href: "/board", label: "Analyse", icon: "search", match: (p: string) => p.startsWith("/board") || p.startsWith("/report") },
   { href: "/puzzles/themes", label: "Puzzles", icon: "puzzle", match: (p: string) => p.startsWith("/puzzles") },
   { href: "/learn", label: "Learn", icon: "book", match: (p: string) => ["/learn", "/openings", "/endgames", "/games"].some((m) => p.startsWith(m)) },
-  { href: "/play", label: "Play", icon: "knight", match: (p: string) => p.startsWith("/play") || p.startsWith("/board") },
+  { href: "/play", label: "Play", icon: "knight", match: (p: string) => p.startsWith("/play") },
   { href: "/dashboard", label: "Progress", icon: "chart", match: (p: string) => p.startsWith("/dashboard") },
-  { href: "/leaderboard", label: "Leaderboard", icon: "trophy", match: (p: string) => p.startsWith("/leaderboard") },
 ];
 
 /** App-style tab bar on phones, so every section is one tap away. */

@@ -19,6 +19,11 @@ export function deviceOf(ua: string, width: number): "phone" | "tablet" | "deskt
   return "desktop";
 }
 
+/** Coming back from the Google sign-in page isn't a visit from another site. */
+export function isSignInHost(host: string): boolean {
+  return host === "accounts.google.com" || host.endsWith(".supabase.co");
+}
+
 /** The referring site's name ("google.com", "whatsapp"), or null for direct visits and our own pages. */
 export function referrerHost(referrer: string, ownHost: string): string | null {
   if (!referrer) return null;
@@ -26,6 +31,7 @@ export function referrerHost(referrer: string, ownHost: string): string | null {
     const u = new URL(referrer);
     if (u.protocol === "android-app:") return u.host.replace(/^com\./, "");
     const host = u.hostname.replace(/^www\./, "");
+    if (isSignInHost(host)) return null;
     if (!host || host === ownHost.replace(/^www\./, "")) return null;
     return host.slice(0, 200);
   } catch {

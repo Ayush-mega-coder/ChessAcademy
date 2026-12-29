@@ -6,7 +6,7 @@ import { PageNotes } from "@/components/ui/PageNotes";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
-  title: "My Chess Report",
+  title: "Analyse Your Last 20 Chess.com Games Free",
   description:
     "Analyse your last 10 or 20 Chess.com or Lichess games with Stockfish and get a report: accuracy, mistakes, strengths, weaknesses, openings, endgames, time management and personal tips.",
 };

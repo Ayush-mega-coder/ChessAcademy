@@ -51,3 +51,9 @@ on their next visit, and the reply on `/feedback`. You see "Seen by them" once t
 - Visits aren't linked to accounts. No IP addresses, names or page contents are stored.
 - `/admin` and sign-in pages aren't counted.
 - To keep only a year of visits, run the `delete` line at the bottom of the migration now and then.
+
+## Leaving your own visits out
+
+Run [`supabase/migrations/0014_hide_own_visits.sql`](../supabase/migrations/0014_hide_own_visits.sql) the same way as step 1.
+Visits from browsers where an `ADMIN_EMAILS` account has signed in are then left out of the visit numbers. Nothing is deleted.
+To leave out a second account of yours without making it an admin, set `STATS_HIDE_EMAILS` on Vercel (comma-separated).

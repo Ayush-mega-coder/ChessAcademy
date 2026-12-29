@@ -14,6 +14,7 @@ function from() {
   for (const m of ["select", "order", "limit"]) q[m] = () => q;
   q.eq = (c: string, v: unknown) => (tests.push((r) => r[c] === v), q);
   q.is = (c: string, v: unknown) => (tests.push((r) => (r[c] ?? null) === v), q);
+  q.gte = (c: string, v: string) => (tests.push((r) => String(r[c]) >= v), q);
   q.lte = (c: string, v: string) => (tests.push((r) => typeof r[c] === "string" && (r[c] as string) <= v), q);
   q.update = (p: Row) => ((patch = p), q);
   q.insert = (p: Row) => ((added = p), q);
@@ -94,6 +95,20 @@ describe("replying to feedback", () => {
     upgraded = false;
     expect((await send(req({ message: "Bug here", guestKey: KEY }))).status).toBe(204);
     expect(rows).toHaveLength(1);
+  });
+});
+
+describe("too many messages", () => {
+  it("stops one person after five, but not the next one", async () => {
+    for (let i = 0; i < 5; i++) expect((await send(req({ message: `Idea ${i}` }, as("ann")))).status).toBe(204);
+    expect((await send(req({ message: "One more" }, as("ann")))).status).toBe(429);
+    expect((await send(req({ message: "Hello" }, as("bob")))).status).toBe(204);
+  });
+  it("limits guests together, even with changing keys", async () => {
+    const key = (i: number) => `${String(i).padStart(8, "0")}-2222-4333-8444-555555555555`;
+    for (let i = 0; i < 30; i++) expect((await send(req({ message: "Spam", guestKey: key(i) }))).status).toBe(204);
+    expect((await send(req({ message: "Spam", guestKey: key(99) }))).status).toBe(429);
+    expect((await send(req({ message: "Real idea" }, as("ann")))).status).toBe(204);
   });
 });
 

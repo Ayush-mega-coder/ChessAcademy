@@ -17,7 +17,8 @@ export function Footer() {
           </p>
         </div>
         <div className="flex w-full flex-col gap-4 md:w-auto md:max-w-2xl md:flex-row md:items-start">
-        <FeedbackBox className="md:w-80" />
+        {/* Folded, so that an automatic ad can't land right under a "Send" button. */}
+        <FeedbackBox folded className="md:w-80" />
         {BMC_URL && (
           <div className="rounded-2xl bg-ink-800/60 p-5 ring-1 ring-white/10 md:w-72" data-testid="support-card">
             <p className="font-semibold text-fog-50">Enjoying 64 Squares?</p>

@@ -20,6 +20,8 @@ export interface ProfileLite {
   updated_at: string | null;
   solved: number | null;
   elo?: number | null;
+  /** Days (YYYY-MM-DD, the player's own time) on which they trained. */
+  active_days?: string[] | null;
 }
 
 export interface Person {
@@ -72,12 +74,23 @@ export function buildUserStats(
   users: AuthUserLite[],
   profiles: ProfileLite[],
   gameDates: string[],
-  { days, now = new Date(), tz = ADMIN_TZ }: { days: number; now?: Date; tz?: string },
+  {
+    days,
+    now = new Date(),
+    tz = ADMIN_TZ,
+    playedOrAnalysed = [],
+  }: { days: number; now?: Date; tz?: string; /** Players with a game or an analysed game in the range. */ playedOrAnalysed?: Iterable<string> },
 ): UserStats {
   const since = now.getTime() - days * 86_400_000;
   const within = (iso: string | null | undefined, ms: number) => Boolean(iso) && now.getTime() - Date.parse(iso!) <= ms;
   const keys = lastDays(days, now, tz);
   const today = dayKey(now, tz);
+  // Someone is active when they trained, played or analysed. Signing up alone doesn't count.
+  const known = new Set(users.map((u) => u.id));
+  const active = new Set([...playedOrAnalysed].filter((id) => known.has(id)));
+  for (const p of profiles) {
+    if (known.has(p.id) && Array.isArray(p.active_days) && p.active_days.some((d) => typeof d === "string" && d >= keys[0])) active.add(p.id);
+  }
   const byId = new Map(profiles.map((p) => [p.id, p]));
 
   const person = (u: AuthUserLite, at: string | null | undefined): Person => {
@@ -102,7 +115,7 @@ export function buildUserStats(
       week: users.filter((u) => within(u.last_sign_in_at, 7 * 86_400_000)).length,
       month: users.filter((u) => within(u.last_sign_in_at, 30 * 86_400_000)).length,
     },
-    activeInRange: profiles.filter((p) => p.updated_at && Date.parse(p.updated_at) >= since).length,
+    activeInRange: active.size,
     gamesInRange: gameDates.filter((d) => Date.parse(d) >= since).length,
     puzzlesSolved: profiles.reduce((n, p) => n + (p.solved ?? 0), 0),
     signupsDaily: countByDay(users.map((u) => u.created_at), keys, tz),
@@ -131,6 +144,11 @@ export function buildUserStats(
         elo: p.elo ?? null,
       })),
   };
+}
+
+/** Accounts whose own visits are left out of the visit numbers: the admins, plus any in STATS_HIDE_EMAILS. */
+export function isHiddenEmail(email: string | null | undefined): boolean {
+  return isAdminEmail(email) || isAdminEmail(email, process.env.STATS_HIDE_EMAILS ?? "");
 }
 
 /** Comma-separated list from ADMIN_EMAILS. */
@@ -353,6 +371,8 @@ export interface AdminStats {
   users: UserStats;
   /** null until migration 0006 has been run. */
   site: SiteStats | null;
+  /** The admins\' own visits are left out of `site`. */
+  ownVisitsHidden: boolean;
   /** Games analysed; null until migration 0007 has been run. */
   analyses: AnalysisStats | null;
   /** Games analysed by each player; null until migration 0007 has been run. */

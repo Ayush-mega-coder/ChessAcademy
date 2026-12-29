@@ -17,7 +17,8 @@ const inputClass =
   "w-full rounded-lg bg-ink-900/70 px-3 py-2 text-sm text-fog-100 ring-1 ring-white/10 placeholder:text-fog-500 focus:outline-none focus:ring-azure-400";
 
 /** Footer box where visitors send feedback or ideas. Saved via /api/feedback and listed on /admin. */
-export function FeedbackBox({ className = "" }: { className?: string }) {
+export function FeedbackBox({ className = "", folded = false }: { className?: string; /** Show only a button until it is pressed. */ folded?: boolean }) {
+  const [open, setOpen] = useState(!folded);
   const signedIn = useAccount().status === "signed-in";
   const [kind, setKind] = useState<(typeof KINDS)[number]["id"]>("suggestion");
   const [message, setMessage] = useState("");
@@ -57,7 +58,9 @@ export function FeedbackBox({ className = "" }: { className?: string }) {
     <div id="feedback" className={`rounded-2xl bg-ink-800/60 p-5 ring-1 ring-white/10 ${className}`} data-testid="feedback-box">
       <p className="font-semibold text-fog-50">Feedback &amp; suggestions</p>
       <p className="mt-1 text-sm leading-relaxed text-fog-400">Found a bug or have an idea for 64 Squares? Tell us.</p>
-      {state.s === "sent" ? (
+      {!open ? (
+        <Button size="sm" variant="secondary" className="mt-4" onClick={() => setOpen(true)} data-testid="feedback-open">Write to us</Button>
+      ) : state.s === "sent" ? (
         <div className="mt-4 space-y-3">
           <p role="status" className="text-sm text-success">Thanks — your message was sent!</p>
           <p className="text-sm text-fog-300">
