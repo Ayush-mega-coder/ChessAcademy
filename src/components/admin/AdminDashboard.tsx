@@ -41,10 +41,22 @@ export function AdminDashboard() {
   useEffect(() => startAccount(), []);
 
   const fetchStats = useCallback(async (range: number) => {
-    const token = (await supabase()?.auth.getSession())?.data.session?.access_token;
-    if (!token) return { state: "denied" } as Load;
+    const auth = supabase()?.auth;
+    const token = (await auth?.getSession())?.data.session?.access_token;
+    if (!auth || !token) return { state: "denied" } as Load;
+    const read = (t: string) => fetch(`/api/admin/stats?days=${range}`, { headers: { authorization: `Bearer ${t}` }, cache: "no-store" });
     try {
-      const res = await fetch(`/api/admin/stats?days=${range}`, { headers: { authorization: `Bearer ${token}` }, cache: "no-store" });
+      let res = await read(token);
+      if (res.status === 404) {
+        // Not the admin, or a sign-in that has ended on the server. Renewing it tells which.
+        const { data, error } = await auth.refreshSession();
+        if (error?.status && error.status >= 400 && error.status < 500 && error.status !== 429) {
+          await auth.signOut({ scope: "local" }); // ended: forget it here too, so the page asks to sign in again
+          return { state: "loading" } as Load;
+        }
+        const renewed = data.session?.access_token;
+        if (renewed) res = await read(renewed);
+      }
       if (res.status === 404) return { state: "denied" } as Load;
       if (!res.ok) return { state: "error", message: `The server answered ${res.status}.` } as Load;
       return { state: "ok", data: (await res.json()) as AdminStats } as Load;

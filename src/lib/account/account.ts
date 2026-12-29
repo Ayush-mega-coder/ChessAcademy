@@ -288,7 +288,8 @@ export const accountActions = {
   },
   async signOut() {
     await cloudRepo?.flush();
-    await supabase()?.auth.signOut();
+    // "local": only this browser. The default also ends the sign-in on every other device.
+    await supabase()?.auth.signOut({ scope: "local" });
   },
   async updateProfile(patch: { username?: string; display_name?: string | null; bio?: string | null }) {
     const sb = supabase();
