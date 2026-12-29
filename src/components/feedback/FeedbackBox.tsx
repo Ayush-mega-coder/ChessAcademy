@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 
-import { supabase } from "@/lib/account/supabase";
+import Link from "next/link";
+import { useAccount } from "@/lib/account/account";
+import { feedbackHeaders, guestKey, refreshMyFeedback } from "@/lib/feedback/mine";
 import { Button } from "@/components/ui/Button";
 
 const KINDS = [
@@ -16,7 +18,7 @@ const inputClass =
 
 /** Footer box where visitors send feedback or ideas. Saved via /api/feedback and listed on /admin. */
 export function FeedbackBox({ className = "" }: { className?: string }) {
- 
+  const signedIn = useAccount().status === "signed-in";
   const [kind, setKind] = useState<(typeof KINDS)[number]["id"]>("suggestion");
   const [message, setMessage] = useState("");
   const [contact, setContact] = useState("");
@@ -30,11 +32,12 @@ export function FeedbackBox({ className = "" }: { className?: string }) {
     }
     setState({ s: "sending" });
     try {
-      const token = (await supabase()?.auth.getSession())?.data.session?.access_token;
+      const headers = await feedbackHeaders();
+      const key = headers.authorization ? null : guestKey(true);
       const res = await fetch("/api/feedback", {
         method: "POST",
-        headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
-               body: JSON.stringify({ kind, message, contact, path: window.location.pathname, website }),
+        headers: { "content-type": "application/json", ...headers },
+        body: JSON.stringify({ kind, message, contact, path: window.location.pathname, website, guestKey: key }),
       });
       if (!res.ok) {
         const err = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -44,6 +47,7 @@ export function FeedbackBox({ className = "" }: { className?: string }) {
       setMessage("");
       setContact("");
       setState({ s: "sent" });
+      void refreshMyFeedback();
     } catch {
       setState({ s: "error", text: "Network problem — check your connection." });
     }
@@ -56,6 +60,9 @@ export function FeedbackBox({ className = "" }: { className?: string }) {
       {state.s === "sent" ? (
         <div className="mt-4 space-y-3">
           <p role="status" className="text-sm text-success">Thanks — your message was sent!</p>
+          <p className="text-sm text-fog-300">
+            When we reply, you&apos;ll see it here on the site{signedIn ? "" : ", in this browser"}. <Link href="/feedback" className="text-azure-300 hover:text-azure-200">Your feedback</Link>
+          </p>
           <Button size="sm" variant="secondary" onClick={() => setState({ s: "idle" })}>Send another</Button>
         </div>
       ) : (
@@ -94,7 +101,7 @@ export function FeedbackBox({ className = "" }: { className?: string }) {
             value={contact}
             onChange={(e) => setContact(e.target.value)}
             maxLength={120}
-            placeholder="Email (optional, if you'd like a reply)"
+            placeholder="Email (optional)"
             aria-label="Email (optional)"
             className={inputClass}
           />

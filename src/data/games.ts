@@ -18,6 +18,8 @@ export interface FamousGame {
   /** How the game ended, shown at the final move. */
   ending: string;
   moves: AnnotatedMove[];
+  /** Set when the game began from a custom position. */
+  startFen?: string;
   /** Ply indexes (0-based) of the key moments, for the "jump to" buttons. */
   highlights: { ply: number; label: string }[];
   source: string;

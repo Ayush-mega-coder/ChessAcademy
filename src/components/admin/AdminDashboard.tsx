@@ -8,6 +8,7 @@ import type { AdminStats, AnalysesByPlayer, Person, ReportViewer } from "@/lib/s
 import { Avatar } from "@/components/account/Avatar";
 import { Button } from "@/components/ui/Button";
 import { BarChart } from "./BarChart";
+import { FeedbackAnswer } from "./FeedbackAnswer";
 
 type Load = { state: "loading" } | { state: "denied" } | { state: "error"; message: string } | { state: "ok"; data: AdminStats };
 
@@ -267,23 +268,21 @@ function Body({ data }: { data: AdminStats }) {
           <Empty>No feedback yet.</Empty>
         ) : (
           <ul className="scroll-thin max-h-[32rem] divide-y divide-white/5 overflow-y-auto" data-testid="admin-feedback">
-            {data.feedback.map((f) => {
-              const who = f.user_id ? [...u.recentSignups, ...u.recentLogins].find((p) => p.id === f.user_id) : null;
-              return (
-                <li key={f.id} className="py-3">
+            {data.feedback.map((f) => (
+                <li key={f.id} className="py-4">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-fog-500">
                     <span className={`rounded-md px-1.5 py-0.5 font-semibold ${f.kind === "bug" ? "bg-danger/15 text-danger" : f.kind === "suggestion" ? "bg-azure-500/15 text-azure-200" : "bg-white/5 text-fog-300"}`}>
                       {f.kind}
                     </span>
                     <span>{ago(f.created_at)}</span>
                     {f.path && <span className="font-mono">{f.path}</span>}
-                    {(who || f.user_id) && <span>{who ? who.name : "signed-in player"}</span>}
+                    <span>{f.user_id ? (f.name ?? f.email ?? "signed-in player") : "not signed in"}</span>
                     {f.contact && <span className="text-fog-300">{f.contact}</span>}
                   </div>
                   <p className="mt-1 whitespace-pre-wrap break-words text-sm text-fog-100">{f.message}</p>
+                  {data.canReply && <FeedbackAnswer key={data.generatedAt} item={f} />}
                 </li>
-              );
-            })}
+            ))}
           </ul>
         )}
       </Panel>

@@ -8,6 +8,7 @@ import { MoveList } from "@/components/board/MoveList";
 import { MoveNav } from "@/components/board/MoveNav";
 import { useMoveBrowser } from "@/components/board/useMoveBrowser";
 import { usePremove } from "@/components/board/usePremove";
+import { AnalyseGameButton } from "@/components/analysis/AnalyseGameButton";
 import { Avatar } from "@/components/account/Avatar";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -218,8 +219,10 @@ function LiveGame({ game, players, offset, connected, userId, accountLoading, on
   const { premove, setPremove } = usePremove({ ply: sans.length, waiting, myTurn, play: onMove });
 
   const inviteUrl = typeof window === "undefined" ? `/g/${game.id}` : `${window.location.origin}/g/${game.id}`;
+  const pgnName = (id: string | null) => (id && players[id] ? nameOf(players[id]) : "Player");
+  const pgnText = () => gamePgn(game, { w: pgnName(game.white_id), b: pgnName(game.black_id) });
   const copy = async (what: "link" | "pgn") => {
-    const text = what === "link" ? inviteUrl : gamePgn(game, { w: nameOf(players[game.white_id ?? ""]), b: nameOf(players[game.black_id ?? ""]) });
+    const text = what === "link" ? inviteUrl : pgnText();
     try {
       await navigator.clipboard.writeText(text);
       setCopied(what);
@@ -430,8 +433,9 @@ function LiveGame({ game, players, offset, connected, userId, accountLoading, on
               {myResult === "win" ? "You won! 🎉" : myResult === "loss" ? "You lost" : myResult === "draw" ? "Draw" : game.status === "aborted" ? "No game" : game.result}
             </p>
             <p className="mt-1 text-sm text-fog-300">{describeEnd(game)}</p>
+            {game.status === "finished" && <AnalyseGameButton pgn={pgnText()} color={me ?? "w"} label="Analyse this game" className="mt-4 w-full" />}
             {me && game.status === "finished" && (
-              <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="mt-2 grid grid-cols-2 gap-2">
                 {game.rematch_offer === opposite(me) ? (
                   <Button onClick={() => void act("rematch")} disabled={busy} data-testid="accept-rematch">Accept rematch</Button>
                 ) : (

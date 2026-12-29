@@ -9,6 +9,7 @@ import { MoveList } from "@/components/board/MoveList";
 import { MoveNav } from "@/components/board/MoveNav";
 import { useMoveBrowser } from "@/components/board/useMoveBrowser";
 import { usePremove } from "@/components/board/usePremove";
+import { AnalyseGameButton } from "@/components/analysis/AnalyseGameButton";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { START_FEN, describeStatus, type MoveInput } from "@/lib/chess/moves";
@@ -19,6 +20,8 @@ import { progressActions } from "@/lib/progress/useProgress";
 import { accountActions, useAccount } from "@/lib/account/account";
 import Link from "next/link";
 import { useToday } from "@/lib/progress/useToday";
+import { useElo } from "@/lib/rating/useElo";
+import { computerGamePgn } from "@/lib/chess/computerPgn";
 import type { GameResult } from "@/lib/progress/types";
 import type { Achievement } from "@/lib/progress/achievements";
 import { playSound } from "@/lib/sound/sounds";
@@ -164,12 +167,13 @@ function GameView({ settings, onRematch, onNewGame }: { settings: Settings; onRe
   const { engineRef, status: engineStatus } = useEngine();
   const today = useToday();
   const account = useAccount();
+  const { elo } = useElo();
   const [orientation, setOrientation] = useState<"white" | "black">(userColor === "w" ? "white" : "black");
   const [resigned, setResigned] = useState(false);
   const [hint, setHint] = useState<{ fen: string; arrow: Arrow } | null>(null);
   const [hintLoading, setHintLoading] = useState(false);
   const [takebacks, setTakebacks] = useState(0);
-  const [outcome, setOutcome] = useState<{ result: GameResult; text: string; unlocked: Achievement[] } | null>(null);
+  const [outcome, setOutcome] = useState<{ result: GameResult; text: string; unlocked: Achievement[]; pgn: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const recorded = useRef(false);
 
@@ -215,6 +219,17 @@ function GameView({ settings, onRematch, onNewGame }: { settings: Settings; onRe
       result = "draw";
       text = describeStatus(g.status);
     }
+    const pgn = computerGamePgn({
+      startFen,
+      sans: g.sans,
+      result,
+      userColor,
+      userName: account.profile?.display_name || account.profile?.username || "You",
+      userElo: elo?.value,
+      engineName: `Stockfish (${level.label})`,
+      engineElo: level.elo,
+      date: today ?? new Date().toISOString().slice(0, 10),
+    });
     const res = progressActions.recordGame({
       result,
       level: level.id,
@@ -227,11 +242,11 @@ function GameView({ settings, onRematch, onNewGame }: { settings: Settings; onRe
       userColor,
       opponent: `Stockfish (${level.label})`,
       startFen,
-      pgn: g.game.pgn(),
+      pgn,
       moveCount: g.history.length,
     });
-    queueMicrotask(() => setOutcome({ result, text, unlocked: res.unlocked }));
-  }, [finished, resigned, g.status, g.game, g.history, userColor, level.id, level.label, startFen, today]);
+    queueMicrotask(() => setOutcome({ result, text, unlocked: res.unlocked, pgn }));
+  }, [finished, resigned, g.status, g.game, g.history, g.sans, userColor, level.id, level.label, level.elo, startFen, today, account.profile, elo?.value]);
 
   const onMove = (input: MoveInput) => {
     const m = g.userMove(input);
@@ -258,7 +273,7 @@ function GameView({ settings, onRematch, onNewGame }: { settings: Settings; onRe
 
   const copyPgn = async () => {
     try {
-      await navigator.clipboard.writeText(g.game.pgn());
+      await navigator.clipboard.writeText(outcome?.pgn ?? g.game.pgn());
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -353,8 +368,9 @@ function GameView({ settings, onRematch, onNewGame }: { settings: Settings; onRe
                 🏆 Achievement unlocked: {a.title}
               </p>
             ))}
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <Button onClick={onRematch} data-testid="rematch">Rematch</Button>
+            <AnalyseGameButton pgn={outcome.pgn} color={userColor} label="Analyse this game" className="mt-4 w-full" />
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <Button variant="secondary" onClick={onRematch} data-testid="rematch">Rematch</Button>
               <Button variant="secondary" onClick={onNewGame}>New game</Button>
             </div>
             {account.status === "signed-in" && account.profile && (

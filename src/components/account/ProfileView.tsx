@@ -11,13 +11,17 @@ import { ACHIEVEMENTS } from "@/lib/progress/achievements";
 import { ENDGAMES } from "@/data/endgames";
 import { displayElo } from "@/lib/rating/elo";
 import { RatingChart } from "@/components/dashboard/RatingChart";
+import { AnalyseGameButton } from "@/components/analysis/AnalyseGameButton";
+import { historyPgn, historyResult } from "@/lib/account/history";
 import { Avatar } from "./Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
-import { LinkButton } from "@/components/ui/Button";
+import { Button, LinkButton } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 
 type Load = { state: "loading" } | { state: "missing" } | { state: "error" } | { state: "ok"; profile: ProfileRow; games: GameRow[] };
+
+const PAGE = 20;
 
 const RESULT_TONE = { win: "green", draw: "gold", loss: "red" } as const;
 
@@ -26,6 +30,7 @@ export function ProfileView({ params }: { params: Promise<{ username: string }> 
   const account = useAccount();
   const local = useProgress();
   const [load, setLoad] = useState<Load>({ state: "loading" });
+  const [more, setMore] = useState<"idle" | "loading" | "error" | "end">("idle");
 
   useEffect(() => {
     const sb = supabase();
@@ -37,8 +42,10 @@ export function ProfileView({ params }: { params: Promise<{ username: string }> 
       if (cancelled) return;
       if (error) return setLoad({ state: "error" });
       if (!profile) return setLoad({ state: "missing" });
-      const { data: games } = await sb.from("games").select("*").eq("user_id", profile.id).order("played_at", { ascending: false }).limit(20);
-      if (!cancelled) setLoad({ state: "ok", profile, games: (games as GameRow[]) ?? [] });
+      const { data: games } = await sb.from("games").select("*").eq("user_id", profile.id).order("played_at", { ascending: false }).order("id").limit(PAGE);
+      if (cancelled) return;
+      setLoad({ state: "ok", profile, games: (games as GameRow[]) ?? [] });
+      setMore((games?.length ?? 0) < PAGE ? "end" : "idle");
     })();
     return () => {
       cancelled = true;
@@ -52,6 +59,18 @@ export function ProfileView({ params }: { params: Promise<{ username: string }> 
   if (load.state === "error") return <p className="text-danger">Couldn&apos;t load this profile. Please try again.</p>;
 
   const { profile, games } = load;
+  const loadMore = async () => {
+    const sb = supabase();
+    if (!sb) return;
+    setMore("loading");
+    const from = games.length;
+    const { data, error } = await sb.from("games").select("*").eq("user_id", profile.id).order("played_at", { ascending: false }).order("id").range(from, from + PAGE - 1);
+    if (error) return setMore("error");
+    const next = data as GameRow[];
+    // A game finished meanwhile shifts the list, so skip any already shown.
+    setLoad((l) => (l.state === "ok" && l.profile.id === profile.id ? { ...l, games: [...l.games, ...next.filter((n) => !l.games.some((g) => g.id === n.id))] } : l));
+    setMore(next.length < PAGE ? "end" : "idle");
+  };
   const isMe = account.userId === profile.id;
   // On your own profile, show the live copy so it updates as you train.
   const progress: ProgressData = isMe && local.hydrated ? local.progress : normalizeProgress(profile.progress);
@@ -149,8 +168,8 @@ export function ProfileView({ params }: { params: Promise<{ username: string }> 
         ) : (
           <ul className="mt-3 divide-y divide-white/5">
             {games.map((g) => (
-              <li key={g.id}>
-                <Link href={`/replay?id=${g.id}`} className="flex items-center gap-3 py-3 text-sm hover:bg-white/[0.02]">
+              <li key={g.id} className="flex items-center gap-2">
+                <Link href={`/replay?id=${g.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 text-sm hover:bg-white/[0.02]">
                   <span className={`h-3 w-3 shrink-0 rounded-full ring-1 ring-white/30 ${g.user_color === "w" ? "bg-white" : "bg-ink-950"}`} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-fog-100">vs {g.opponent}</span>
@@ -159,11 +178,22 @@ export function ProfileView({ params }: { params: Promise<{ username: string }> 
                     </span>
                   </span>
                   <Badge tone={RESULT_TONE[g.result]}>{g.result === "win" ? "Won" : g.result === "draw" ? "Draw" : "Lost"}</Badge>
-                  <Icon name="arrow" className="h-4 w-4 text-fog-500" />
                 </Link>
+                <AnalyseGameButton
+                  size="sm"
+                  variant="secondary"
+                  label="Analyse"
+                  color={g.user_color}
+                  pgn={historyPgn(g, { white: g.user_color === "w" ? name : g.opponent, black: g.user_color === "b" ? name : g.opponent, result: historyResult(g) })}
+                />
               </li>
             ))}
           </ul>
+        )}
+        {games.length > 0 && more !== "end" && (
+          <Button variant="ghost" size="sm" className="mt-3" onClick={() => void loadMore()} disabled={more === "loading"} data-testid="more-games">
+            {more === "loading" ? "Loading…" : more === "error" ? "Couldn't load. Try again" : "Show more games"}
+          </Button>
         )}
       </section>
 

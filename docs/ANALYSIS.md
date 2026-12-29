@@ -38,6 +38,12 @@ and depth settings. `tests/fixtures/chesscom-review.json` keeps one of the games
 The "Fast" setting (depth 10) averages 3.7 points from Chess.com on the same games. "Deep" (depth 18) was checked on 11
 of them, and wasn't used for the fit: 3.2 points, against 10.3 before.
 
+## Games played on this site
+
+"Analyse this game" appears when a game against the computer or a friend ends, on every game in a player's history and on
+its replay page. It opens `/board` and starts the report. Games played by hand on `/board` have "Analyse my game" under
+the board. Games against a friend can only be analysed once they are over.
+
 ## Who can analyse, and saved games
 
 Single-game analysis is open to everyone. To ask for sign-in again, set `ANALYSIS_NEEDS_SIGN_IN` to `true` in

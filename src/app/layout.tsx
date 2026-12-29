@@ -6,6 +6,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { VisitTracker } from "@/components/layout/VisitTracker";
+import { ReplyNotice } from "@/components/feedback/ReplyNotice";
 import { InAppBrowserNotice } from "@/components/layout/InAppBrowserNotice";
 import { SignInReturn } from "@/components/account/SignInReturn";
 import { VISIT_SCRIPT_URL } from "@/lib/stats/visitScript";
@@ -60,6 +61,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Suspense>
         <SignInReturn />
         <InAppBrowserNotice />
+        <Suspense fallback={null}>
+          <ReplyNotice />
+        </Suspense>
         <main className="flex-1">{children}</main>
         <Suspense fallback={null}>
           <AdScript />

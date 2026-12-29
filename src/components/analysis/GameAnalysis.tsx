@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { Chess, type Color } from "chess.js";
 import type { Arrow } from "react-chessboard";
 import { ChessBoard } from "@/components/board/ChessBoard";
@@ -95,6 +95,9 @@ export function GameAnalysis() {
   const liveEngine = useEngine();
   const reviewEngine = useEngine();
   const [book, setBook] = useState<OpeningBook>(EMPTY_BOOK);
+  const [bookTried, setBookTried] = useState(false);
+  // The game to report on as soon as the engine is ready ("Analyse game" on another page).
+  const [autoGame, setAutoGame] = useState<string | null>(null);
   const [orientation, setOrientation] = useState<"white" | "black">("white");
   const [engineOn, setEngineOn] = useState(true);
   const [lineCount, setLineCount] = useState(3);
@@ -112,7 +115,8 @@ export function GameAnalysis() {
   useEffect(() => {
     loadBook()
       .then(setBook)
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setBookTried(true));
     return () => reviewCtrl.current?.abort();
   }, []);
 
@@ -131,6 +135,7 @@ export function GameAnalysis() {
       }
       loadSaved(saved.startFen, saved.sans, saved.headers ?? {}, saved.locked);
       setOrientation(saved.orientation === "black" ? "black" : "white");
+      if (saved.analyse) setAutoGame(`${saved.startFen}|${saved.sans.join(" ")}`);
     });
   }, [loadSaved]);
 
@@ -152,7 +157,7 @@ export function GameAnalysis() {
   };
 
   const openSaved = (game: SavedGame) => {
-    reviewCtrl.current?.abort();
+    cancelReview();
     setRetry(null);
     g.load(game.start_fen, game.moves.split(" "), game.headers, true);
   };
@@ -231,7 +236,17 @@ export function GameAnalysis() {
     }
   };
 
+  const autoReady = autoGame !== null && canAnalyse && bookTried && reviewEngine.status === "ready" && autoGame === `${g.startFen}|${g.main.join(" ")}`;
+  const autoStart = useEffectEvent(() => {
+    setAutoGame(null);
+    void startReview();
+  });
+  useEffect(() => {
+    if (autoReady) queueMicrotask(autoStart);
+  }, [autoReady]);
+
   const cancelReview = () => {
+    setAutoGame(null);
     reviewCtrl.current?.abort();
     reviewEngine.engineRef.current?.stop();
     setProgress(null);
@@ -412,57 +427,61 @@ export function GameAnalysis() {
   const liveLines = live?.lines.map((l) => ({ score: l.score, sans: pvToSans(boardFen, l.pv, 14) })) ?? [];
   const pct = progress ? Math.round((progress.done / progress.total) * 100) : 0;
 
+  // A game played on this board gets its button right under the board; an imported one next to the import box.
+  const playedHere = Object.keys(g.headers).length === 0;
+  const reviewCta = g.main.length > 0 && !rv ? (
+    <div className="space-y-3" data-testid="review-cta">
+      {!canAnalyse ? (
+        account.status === "loading" ? (
+          <Button className="w-full" disabled>Checking sign-in…</Button>
+        ) : (
+          <>
+            <p className="text-sm text-fog-200">Sign in to analyse this game. It&apos;s free, and your game will be waiting here.</p>
+            <LinkButton href="/login?next=/board" className="w-full" onClick={keepGame} data-testid="sign-in-to-analyse">Sign in to analyse</LinkButton>
+          </>
+        )
+      ) : reviewing ? (
+        <>
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-fog-200">Analysing move {Math.max(0, progress.done - 1)} of {progress.total - 1}…</span>
+            <span className="font-mono text-fog-400">{pct}%</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-ink-900">
+            <div className="h-full rounded-full bg-gradient-to-r from-azure-600 to-azure-400 transition-[width] duration-300" style={{ width: `${pct}%` }} />
+          </div>
+          <Button variant="ghost" size="sm" onClick={cancelReview}>Cancel</Button>
+        </>
+      ) : (
+        <>
+          <div className="flex gap-1 rounded-lg bg-ink-900/60 p-1 text-xs" role="radiogroup" aria-label="Analysis depth">
+            {DEPTHS.map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                role="radio"
+                aria-checked={depthId === d.id}
+                onClick={() => setDepthId(d.id)}
+                className={`flex-1 rounded-md px-2 py-1.5 font-semibold ${depthId === d.id ? "bg-ink-600 text-fog-50" : "text-fog-400"}`}
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
+          <Button className="w-full" onClick={startReview} disabled={reviewEngine.status !== "ready"} data-testid="start-review">
+            {reviewEngine.status === "loading" ? "Loading engine…" : reviewEngine.status === "error" ? "Engine unavailable" : playedHere ? "Analyse my game" : "Analyse game"}
+          </Button>
+          {reviewError && <p className="text-xs text-danger">{reviewError}</p>}
+        </>
+      )}
+    </div>
+  ) : null;
+
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
       {/* Load a game, then analyse it: always first on phones, also after the report is ready */}
       <div className="flex flex-col gap-5 max-lg:order-1 lg:col-start-2 lg:row-start-1">
         <ImportPanel fen={boardFen} pgn={pgn} onLoadGame={loadGame} onLoadFen={loadFen}>
-          {g.main.length > 0 && !rv && (
-            <div className="space-y-3 border-t border-white/5 pt-4" data-testid="review-cta">
-              {!canAnalyse ? (
-                account.status === "loading" ? (
-                  <Button className="w-full" disabled>Checking sign-in…</Button>
-                ) : (
-                  <>
-                    <p className="text-sm text-fog-200">Sign in to analyse this game. It&apos;s free, and your game will be waiting here.</p>
-                    <LinkButton href="/login?next=/board" className="w-full" onClick={keepGame} data-testid="sign-in-to-analyse">Sign in to analyse</LinkButton>
-                  </>
-                )
-              ) : reviewing ? (
-                <>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-fog-200">Analysing move {Math.max(0, progress.done - 1)} of {progress.total - 1}…</span>
-                    <span className="font-mono text-fog-400">{pct}%</span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-ink-900">
-                    <div className="h-full rounded-full bg-gradient-to-r from-azure-600 to-azure-400 transition-[width] duration-300" style={{ width: `${pct}%` }} />
-                  </div>
-                  <Button variant="ghost" size="sm" onClick={cancelReview}>Cancel</Button>
-                </>
-              ) : (
-                <>
-                  <div className="flex gap-1 rounded-lg bg-ink-900/60 p-1 text-xs" role="radiogroup" aria-label="Analysis depth">
-                    {DEPTHS.map((d) => (
-                      <button
-                        key={d.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={depthId === d.id}
-                        onClick={() => setDepthId(d.id)}
-                        className={`flex-1 rounded-md px-2 py-1.5 font-semibold ${depthId === d.id ? "bg-ink-600 text-fog-50" : "text-fog-400"}`}
-                      >
-                        {d.label}
-                      </button>
-                    ))}
-                  </div>
-                  <Button className="w-full" onClick={startReview} disabled={reviewEngine.status !== "ready"} data-testid="start-review">
-                    {reviewEngine.status === "loading" ? "Loading engine…" : reviewEngine.status === "error" ? "Engine unavailable" : "Analyse game"}
-                  </Button>
-                  {reviewError && <p className="text-xs text-danger">{reviewError}</p>}
-                </>
-              )}
-            </div>
-          )}
+          {!playedHere && reviewCta && <div className="border-t border-white/5 pt-4">{reviewCta}</div>}
           {g.main.length > 0 && account.status === "signed-in" && (
             <div className="space-y-2">
               <Button variant="secondary" className="w-full" onClick={saveGame} disabled={saveState?.state === "saving" || saveState?.state === "saved"} data-testid="save-game">
@@ -530,6 +549,7 @@ export function GameAnalysis() {
             <span className="hidden sm:inline">New board</span>
           </Button>
         </div>
+        {playedHere && reviewCta && <div className="glass rounded-2xl p-4 max-lg:order-3 lg:mt-3">{reviewCta}</div>}
       </div>
 
       {/* Side panel */}

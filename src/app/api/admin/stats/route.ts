@@ -1,14 +1,10 @@
-import { adminClient } from "@/lib/online/server";
-import { ADMIN_TZ, buildUserStats, isAdminEmail, type AdminStats, type AnalysisRow, type AnalysisStats, type AuthUserLite, type FeedbackItem, type PlayerVisits, buildAnalysesByPlayer, buildReportViewers, buildReturning, type ProfileLite, type ReportRow, type SiteStats } from "@/lib/stats/admin";
+import { requireAdmin } from "@/lib/stats/requireAdmin";
+import { ADMIN_TZ, buildUserStats, type AdminStats, type AnalysisRow, type AnalysisStats, type AuthUserLite, type FeedbackItem, type PlayerVisits, buildAnalysesByPlayer, buildReportViewers, buildReturning, type ProfileLite, type ReportRow, type SiteStats } from "@/lib/stats/admin";
 
 /** Dashboard numbers for the site owner. Anyone else gets a plain 404. */
 export async function GET(request: Request) {
-  const notFound = () => new Response("Not found", { status: 404 });
-  const sb = adminClient();
-  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!sb || !token) return notFound();
-  const { data: auth } = await sb.auth.getUser(token);
-  if (!isAdminEmail(auth?.user?.email)) return notFound();
+  const sb = await requireAdmin(request);
+  if (!sb) return new Response("Not found", { status: 404 });
 
   const url = new URL(request.url);
   // Quick "am I the admin?" check, used to show the Admin link in the menu.
@@ -56,9 +52,22 @@ export async function GET(request: Request) {
   if (analysed.error) notes.push("Analysed games aren't being counted yet: run supabase/migrations/0007_game_analyses.sql in Supabase.");
   const analyses = analysed.error ? null : (analysed.data as AnalysisStats);
 
-  const fb = await sb.from("feedback").select("id, created_at, kind, message, contact, path, user_id").order("created_at", { ascending: false }).limit(100);
+  const fbCols = "id, created_at, kind, message, contact, path, user_id";
+  const withReplies = await sb.from("feedback").select(`${fbCols}, reply, done, answered_at, seen_at, guest_key`).order("created_at", { ascending: false }).limit(100);
+  const canReply = !withReplies.error;
+  const fb = canReply ? withReplies : await sb.from("feedback").select(fbCols).order("created_at", { ascending: false }).limit(100);
+  if (!canReply && !fb.error) notes.push("Replying to feedback isn't switched on yet: run supabase/migrations/0013_feedback_replies.sql in Supabase.");
   if (fb.error) notes.push("The feedback box isn't saving yet: run supabase/migrations/0009_feedback.sql in Supabase.");
-  const feedback = fb.error ? null : ((fb.data ?? []) as FeedbackItem[]);
+  const nameOf = new Map(((profiles.data ?? []) as unknown as ProfileLite[]).map((p) => [p.id, p.display_name || p.username]));
+  const emailOf = new Map(users.map((u) => [u.id, u.email]));
+  const feedback = fb.error
+    ? null
+    : ((fb.data ?? []) as unknown as (FeedbackItem & { guest_key?: string | null })[]).map(({ guest_key, ...f }): FeedbackItem => ({
+        ...f,
+        name: f.user_id ? (nameOf.get(f.user_id) ?? null) : null,
+        email: f.user_id ? (emailOf.get(f.user_id) ?? null) : null,
+        reachable: Boolean(f.user_id || guest_key), // the key itself stays on the server
+      }));
 
   const pv = await sb.rpc("admin_player_visits", { days, tz });
   if (pv.error) notes.push("Return visits per player aren't tracked yet: run supabase/migrations/0010_returning_players.sql in Supabase.");
@@ -114,6 +123,7 @@ export async function GET(request: Request) {
     analyses,
     analysesByPlayer,
     feedback,
+    canReply,
     returning,
     reports,
     notes,

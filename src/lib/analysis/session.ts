@@ -23,6 +23,8 @@ export interface PendingGame {
   headers: Record<string, string>;
   locked: boolean;
   orientation: "white" | "black";
+  /** Start the report as soon as the board opens. */
+  analyse?: boolean;
 }
 
 const KEY = "64squares:pending-analysis";

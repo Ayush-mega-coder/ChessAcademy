@@ -18,7 +18,7 @@ interface Line {
 }
 
 function buildLine(game: FamousGame): Line {
-  const chess = new Chess();
+  const chess = new Chess(game.startFen);
   const fens = [chess.fen()];
   const moves: Move[] = [];
   const glyphs: string[] = [];
@@ -70,13 +70,15 @@ export function GameViewer({ game }: { game: FamousGame }) {
     setIndex(Math.max(0, Math.min(total, i)));
   };
 
+  const firstGuess = line.moves[0]?.color === winner ? 0 : 1;
+
   // Guess the move: the user plays the winner's moves; the other side is played automatically.
   const startGuess = () => {
     setPlaying(false);
     setMode("guess");
     setGuess({ right: 0, tries: 0, wrong: null, revealed: false });
     // Start on the winner's first move.
-    setIndex(winner === "w" ? 0 : 1);
+    setIndex(firstGuess);
   };
 
   const advanceAfterGuess = (from: number) => {
@@ -125,7 +127,8 @@ export function GameViewer({ game }: { game: FamousGame }) {
     </span>
   );
 
-  const moveLabel = (i: number) => `${Math.floor(i / 2) + 1}${i % 2 === 0 ? "." : "..."} ${line.moves[i].san}${line.glyphs[i]}`;
+  const moveNo = (i: number) => Number(line.fens[i].split(" ")[5]);
+  const moveLabel = (i: number) => `${moveNo(i)}${line.moves[i].color === "w" ? "." : "..."} ${line.moves[i].san}${line.glyphs[i]}`;
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
@@ -167,7 +170,7 @@ export function GameViewer({ game }: { game: FamousGame }) {
         ) : (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="rounded-lg bg-gold/10 px-3 py-1.5 text-sm text-gold ring-1 ring-gold/25" data-testid="guess-score">
-              Found {guess.right}/{Math.ceil((total - (winner === "w" ? 0 : 1)) / 2)}
+              Found {guess.right}/{Math.ceil((total - firstGuess) / 2)}
             </span>
             <Button variant="secondary" size="sm" onClick={() => setGuess((g) => ({ ...g, revealed: true }))} disabled={!userTurn || guess.revealed}>
               <Icon name="spark" className="h-4 w-4 text-gold" /> Hint
@@ -251,7 +254,7 @@ export function GameViewer({ game }: { game: FamousGame }) {
                     i === index - 1 ? "bg-azure-500/30 text-azure-100" : game.moves[i].comment ? "text-gold hover:bg-white/5" : "text-fog-200 hover:bg-white/5"
                   }`}
                 >
-                  {i % 2 === 0 && <span className="mr-1 text-fog-500">{Math.floor(i / 2) + 1}.</span>}
+                  {(m.color === "w" || i === 0) && <span className="mr-1 text-fog-500">{moveNo(i)}{m.color === "w" ? "." : "…"}</span>}
                   {hidden ? "···" : `${m.san}${line.glyphs[i]}`}
                 </button>
               );

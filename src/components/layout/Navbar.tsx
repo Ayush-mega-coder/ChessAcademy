@@ -79,6 +79,7 @@ export function Navbar() {
             links: [
               { href: `/u/${account.profile.username}`, label: "My profile" },
               { href: "/leaderboard", label: "Leaderboard" },
+              { href: "/feedback", label: "My feedback" },
               { href: "/settings", label: "Settings" },
               ...(isAdmin ? [{ href: "/admin", label: "Admin · site stats" }] : []),
             ],

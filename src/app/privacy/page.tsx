@@ -40,7 +40,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Feedback.</strong> Messages sent through the feedback or contact form, along with any contact
-            details you choose to add.
+            details you choose to add, and our replies. If you aren&apos;t signed in, a random key in your browser lets
+            us show you the reply.
           </li>
         </ul>
 

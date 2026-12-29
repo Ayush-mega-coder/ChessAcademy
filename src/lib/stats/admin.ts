@@ -335,6 +335,16 @@ export interface FeedbackItem {
   contact: string | null;
   path: string | null;
   user_id: string | null;
+  /** The sender's account, when they were signed in. */
+  name?: string | null;
+  email?: string | null;
+  /** Missing until migration 0013 has been run. */
+  reply?: string | null;
+  done?: boolean;
+  answered_at?: string | null;
+  seen_at?: string | null;
+  /** Signed out, but their browser can show them a reply. */
+  reachable?: boolean;
 }
 
 export interface AdminStats {
@@ -349,6 +359,8 @@ export interface AdminStats {
   analysesByPlayer: AnalysesByPlayer | null;
   /** Latest messages from the feedback box; null until migration 0009 has been run. */
   feedback: FeedbackItem[] | null;
+  /** False until migration 0013 has been run. */
+  canReply: boolean;
   /** Signed-in players' visits, newest first; null until migration 0010 has been run. */
   returning: ReturningPlayer[] | null;
   /** Players who saw their 10/20-game report, latest first; null until migration 0012 has been run. */

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { accountActions, startAccount, useAccount } from "@/lib/account/account";
+import { useMyFeedback } from "@/lib/feedback/mine";
+import { isUnread } from "@/lib/feedback/rules";
 import { Avatar } from "./Avatar";
 
 /** Sign-in button or the player's account menu, for the top bar. Also starts the account session. */
@@ -32,6 +34,7 @@ function AccountMenu() {
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const name = p?.display_name || p?.username || "Me";
+  const replies = useMyFeedback().items.filter(isUnread).length;
 
   useEffect(() => {
     if (!open) return;
@@ -74,13 +77,14 @@ function AccountMenu() {
         ref={button}
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`block rounded-full transition hover:ring-2 hover:ring-azure-400/50 ${open ? "ring-2 ring-azure-400/70" : ""}`}
-        aria-label="Your account"
+        className={`relative block rounded-full transition hover:ring-2 hover:ring-azure-400/50 ${open ? "ring-2 ring-azure-400/70" : ""}`}
+        aria-label={replies ? "Your account, new reply to your feedback" : "Your account"}
         aria-expanded={open}
         aria-controls="account-menu"
         data-testid="account-avatar"
       >
         <Avatar url={p?.avatar_url} name={name} size={36} />
+        {replies > 0 && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-danger ring-2 ring-ink-900" aria-hidden="true" />}
       </button>
       {open && (
         <div id="account-menu" className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl bg-ink-800 p-2 shadow-2xl shadow-black/60 ring-1 ring-white/10 animate-pop" data-testid="account-menu">
@@ -96,6 +100,9 @@ function AccountMenu() {
             )}
             <Link href="/settings" onClick={() => setOpen(false)} className={`${item} text-fog-100`}>
               Edit profile
+            </Link>
+            <Link href="/feedback" onClick={() => setOpen(false)} className={`${item} text-fog-100`}>
+              My feedback{replies > 0 && <span className="ml-2 rounded-md bg-danger/20 px-1.5 py-0.5 text-xs text-danger">{replies} new</span>}
             </Link>
             <button type="button" onClick={() => void signOut()} disabled={busy} className={`${item} text-danger`} data-testid="sign-out">
               {busy ? "Signing out…" : "Sign out"}

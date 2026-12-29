@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, accountsEnabled, type ProfileRow } from "./supabase";
+import { isMissingColumn } from "./dbErrors";
 import { mergeProgress } from "@/lib/progress/merge";
 import { LocalStorageProgressRepository, type ProgressRepository } from "@/lib/progress/repository";
 import { getSnapshot as getProgress, setProgressRepository } from "@/lib/progress/store";
@@ -11,6 +12,8 @@ import { currentStreak } from "@/lib/progress/selectors";
 import { todayKey } from "@/lib/progress/dates";
 import { displayElo } from "@/lib/rating/elo";
 import { DEFAULT_RETURN, isStraySignIn, saveReturnTo } from "./returnTo";
+
+export { isMissingColumn };
 
 export interface AccountState {
   /** "loading" until Supabase has told us whether someone is signed in. */
@@ -94,11 +97,6 @@ class CloudProgressRepository implements ProgressRepository {
 }
 
 let cloudRepo: CloudProgressRepository | null = null;
-
-/** Postgres / PostgREST errors for a column the database doesn't have yet. */
-export function isMissingColumn(error: { code?: string; message?: string }) {
-  return error.code === "42703" || error.code === "PGRST204" || /column .* does not exist|could not find the .* column/i.test(error.message ?? "");
-}
 
 function newProfileRow(session: Session) {
   const meta = (session.user.user_metadata ?? {}) as Record<string, string | undefined>;

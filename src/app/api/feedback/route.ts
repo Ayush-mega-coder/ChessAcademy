@@ -1,3 +1,5 @@
+import { isMissingColumn } from "@/lib/account/dbErrors";
+import { isGuestKey } from "@/lib/feedback/rules";
 import { adminClient } from "@/lib/online/server";
 
 const KINDS = ["suggestion", "bug", "other"] as const;
@@ -26,7 +28,12 @@ export async function POST(request: Request) {
     user_id = data?.user?.id ?? null;
   }
 
-  const { error } = await sb.from("feedback").insert({ user_id, kind, message, contact, path });
+  const row: Record<string, string | null> = { user_id, kind, message, contact, path };
+  // Signed-out visitors get their reply through a key kept in their browser.
+  const guest_key = !user_id && isGuestKey(body.guestKey) ? body.guestKey : null;
+  let { error } = await sb.from("feedback").insert(guest_key ? { ...row, guest_key } : row);
+  // Database not upgraded yet (0013_feedback_replies.sql): the message still matters more than the key.
+  if (error && guest_key && isMissingColumn(error)) ({ error } = await sb.from("feedback").insert(row));
   if (error) {
     console.error("Couldn't save feedback:", error.message);
     return Response.json({ error: "Couldn't send right now — please try again later." }, { status: 500 });

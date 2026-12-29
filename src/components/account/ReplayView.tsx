@@ -5,10 +5,12 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Chess } from "chess.js";
 import { supabase, type GameRow } from "@/lib/account/supabase";
+import { AnalyseGameButton } from "@/components/analysis/AnalyseGameButton";
 import { GameViewer } from "@/components/games/GameViewer";
 import type { FamousGame } from "@/data/games";
+import { historyPgn, historyResult } from "@/lib/account/history";
 
-type Load = { state: "loading" } | { state: "missing" } | { state: "ok"; game: FamousGame; username: string };
+type Load = { state: "loading" } | { state: "missing" } | { state: "ok"; game: FamousGame; username: string; row: GameRow };
 
 function toViewerGame(row: GameRow, username: string, name: string): FamousGame | null {
   const chess = new Chess();
@@ -20,7 +22,7 @@ function toViewerGame(row: GameRow, username: string, name: string): FamousGame 
   const sans = chess.history();
   if (!sans.length) return null;
   const user = name || `@${username}`;
-  const result = row.result === "draw" ? "1/2-1/2" : (row.result === "win") === (row.user_color === "w") ? "1-0" : "0-1";
+  const result = historyResult(row);
   return {
     slug: row.id,
     title: `${user} vs ${row.opponent}`,
@@ -35,6 +37,7 @@ function toViewerGame(row: GameRow, username: string, name: string): FamousGame 
     story: [],
     ending: row.result === "win" ? `${user} won.` : row.result === "loss" ? `${row.opponent} won.` : "The game was drawn.",
     moves: sans.map((san) => ({ san })),
+    startFen: chess.getHeaders().FEN || undefined,
     highlights: [],
     source: "",
   };
@@ -53,7 +56,7 @@ export function ReplayView() {
       if (cancelled) return;
       const row = data as (GameRow & { profiles: { username: string; display_name: string | null } | null }) | null;
       const game = row && row.profiles ? toViewerGame(row, row.profiles.username, row.profiles.display_name ?? "") : null;
-      setLoad(game && row?.profiles ? { state: "ok", game, username: row.profiles.username } : { state: "missing" });
+      setLoad(game && row?.profiles ? { state: "ok", game, username: row.profiles.username, row } : { state: "missing" });
     })();
     return () => {
       cancelled = true;
@@ -65,7 +68,10 @@ export function ReplayView() {
   return (
     <div>
       <Link href={`/u/${load.username}`} className="text-sm text-fog-400 hover:text-fog-100">← @{load.username}</Link>
-      <h1 className="mt-2 font-display text-2xl font-semibold text-fog-50 sm:text-3xl">{load.game.title}</h1>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-2xl font-semibold text-fog-50 sm:text-3xl">{load.game.title}</h1>
+        <AnalyseGameButton pgn={historyPgn(load.row, load.game)} color={load.row.user_color} />
+      </div>
       <div className="mt-4">
         <GameViewer game={load.game} />
       </div>

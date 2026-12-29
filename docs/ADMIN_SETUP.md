@@ -30,6 +30,16 @@ Run [`supabase/migrations/0012_player_reports.sql`](../supabase/migrations/0012_
 From then on, the "Who saw their game report" list shows each signed-in player who ran the 10/20-game report: their
 Chess.com or Lichess name, how many reports, when, and whether the latest one finished. Earlier reports weren't recorded.
 
+## Replying to feedback
+
+Run [`supabase/migrations/0013_feedback_replies.sql`](../supabase/migrations/0013_feedback_replies.sql) the same way as step 1.
+Each message in "Feedback & suggestions" then has **Reply** and **Mark as done**. The person sees a bar at the top of the site
+on their next visit, and the reply on `/feedback`. You see "Seen by them" once they have looked.
+
+- Signed-in players see replies on any device. Signed-out visitors see them in the browser they wrote from.
+- Messages sent signed out before this step can only be answered by email, if they left one.
+- "Email them" opens your own mail app with the reply filled in. The site doesn't send emails itself.
+
 ## How visits are counted
 
 - Each browser gets an anonymous random id. A **visit** is a run of page views with no gap longer than 30 minutes
