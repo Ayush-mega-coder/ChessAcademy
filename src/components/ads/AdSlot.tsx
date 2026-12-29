@@ -40,15 +40,18 @@ function AdUnit({ path, className }: { path: string; className: string }) {
   );
 }
 
+/** Pages that already have an ad between two sections (InPageAd). One ad per page is enough. */
+const hasInPageAd = (path: string) => /^\/(articles|openings)\/[^/]+/.test(path);
+
 /** Shows an ad above the footer on reading pages only (never next to a board you play on). */
 export function AdSlot() {
   const path = usePathname() ?? "/";
-  if (!ADS_ON || !showsAd(path)) return null;
+  if (!ADS_ON || !showsAd(path) || hasInPageAd(path)) return null;
   // key=path: a fresh unit on each page, since AdSense fills each <ins> only once.
-  return <AdUnit key={path} path={path} className="mx-auto mt-16 max-w-5xl px-4 sm:px-6 lg:px-8" />;
+  return <AdUnit key={path} path={path} className="mx-auto mt-16 w-full max-w-5xl px-4 sm:px-6 lg:px-8" />;
 }
 
-/** The same ad unit between two sections of a long page. Put it well away from boards, buttons and forms. */
+/** The same ad unit between two sections of a long page, in place of the one above the footer. Put it well away from boards, buttons and forms. */
 export function InPageAd() {
   const path = usePathname() ?? "/";
   if (!ADS_ON || !showsAd(path)) return null;
