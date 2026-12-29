@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { judgeMove, positionAt, solverColor } from "@/lib/puzzles/engine";
 import { loadRushPool, toPuzzle, type LibraryPuzzle } from "@/lib/puzzles/library";
 import type { MoveInput } from "@/lib/chess/moves";
+import { useHistoryStep } from "@/lib/history/useHistoryStep";
 import { playSound } from "@/lib/sound/sounds";
 import { progressActions, useProgress } from "@/lib/progress/useProgress";
 import { useToday } from "@/lib/progress/useToday";
@@ -52,6 +53,8 @@ export function PuzzleRush() {
   const [loadError, setLoadError] = useState(false);
   const [phase, setPhase] = useState<Phase>("menu");
   const [mode, setMode] = useState<RushMode>("3min");
+  const step = useHistoryStep("run");
+  const inRun = phase !== "menu" && step.active;
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [current, setCurrent] = useState<Puzzle | null>(null);
   const [ply, setPly] = useState(0);
@@ -68,8 +71,7 @@ export function PuzzleRush() {
 
   useEffect(() => {
     loadRushPool().then(setPool, () => setLoadError(true));
-    const pending = timers.current;
-    return () => pending.forEach(clearTimeout);
+    // Timers keep running when the page is left: it can be shown again, and would be stuck mid-puzzle.
   }, []);
 
   const config = MODES.find((m) => m.id === mode)!;
@@ -136,7 +138,20 @@ export function PuzzleRush() {
     return () => clearInterval(id);
   }, [phase, deadline]);
 
+  useEffect(() => {
+    if (inRun) document.getElementById("rush-area")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [inRun]);
+
+  /** Drops a run that was left with Back, so it can't end (and be saved) under another mode. */
+  const abandon = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    setDeadline(null);
+    setPhase("menu");
+  };
+
   const start = () => {
+    abandon();
     used.current = new Set();
     setAttempts([]);
     setResult(null);
@@ -147,6 +162,7 @@ export function PuzzleRush() {
     setNow(t);
     setDeadline(config.seconds ? t + config.seconds * 1000 : null);
     nextPuzzle(0);
+    step.enter();
     requestAnimationFrame(() => document.getElementById("rush-area")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
@@ -220,7 +236,7 @@ export function PuzzleRush() {
     return h;
   }, [flash]);
 
-  if (phase === "menu") {
+  if (!inRun) {
     return (
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="grid gap-4 sm:grid-cols-3">
@@ -231,7 +247,10 @@ export function PuzzleRush() {
               <button
                 key={m.id}
                 type="button"
-                onClick={() => setMode(m.id)}
+                onClick={() => {
+                  abandon();
+                  setMode(m.id);
+                }}
                 className={`glass flex flex-col rounded-2xl p-5 text-left transition ${active ? "ring-2 ring-azure-400" : "hover:ring-1 hover:ring-azure-400/40"}`}
                 data-testid={`rush-mode-${m.id}`}
                 aria-pressed={active}
@@ -344,7 +363,10 @@ export function PuzzleRush() {
                 <Icon name="share" className="h-4 w-4" /> {copied ? "Copied!" : "Share"}
               </Button>
             </div>
-            <button type="button" className="mt-3 text-sm text-fog-400 hover:text-fog-100" onClick={() => setPhase("menu")}>
+            <button type="button" className="mt-3 text-sm text-fog-400 hover:text-fog-100" onClick={() => {
+                abandon();
+                step.leave();
+              }}>
               Change mode
             </button>
           </div>

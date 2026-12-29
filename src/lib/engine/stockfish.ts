@@ -53,6 +53,8 @@ export interface AnalyseResult {
 export class StockfishEngine {
   private worker: Worker;
   private lineListeners = new Set<(line: string) => void>();
+  /** Ends every wait when the engine is closed, so nobody waits for an answer that can't come. */
+  private pending = new Set<(line: string) => void>();
   private queue: Promise<unknown>;
   private currentSkill: number | null = null;
   private currentMultiPv = 1;
@@ -73,11 +75,14 @@ export class StockfishEngine {
   }
 
   private waitFor(test: (line: string) => boolean, onLine?: (line: string) => void): Promise<string> {
+    if (this.dead) return Promise.resolve("");
     return new Promise((resolve) => {
+      this.pending.add(resolve);
       const listener = (line: string) => {
         onLine?.(line);
         if (test(line)) {
           this.lineListeners.delete(listener);
+          this.pending.delete(resolve);
           resolve(line);
         }
       };
@@ -206,6 +211,8 @@ export class StockfishEngine {
     this.dead = true;
     this.lineListeners.clear();
     this.worker.terminate();
+    for (const end of this.pending) end("");
+    this.pending.clear();
   }
 }
 

@@ -71,6 +71,12 @@ export function PlayerReport() {
   const [typedName, setUsername] = useState<string | null>(null);
   const username = typedName ?? linked?.[site] ?? "";
   const [count, setCount] = useState<(typeof COUNTS)[number]>(wants20 ? 20 : 10);
+  // The page is kept when it is left, so the homepage button has to change the choice here.
+  const [seen20, setSeen20] = useState(wants20);
+  if (wants20 !== seen20) {
+    setSeen20(wants20);
+    if (wants20) setCount(20);
+  }
   const [depthId, setDepthId] = useState<(typeof DEPTHS)[number]["id"]>("fast");
   const [run, setRun] = useState<Run>({ kind: "idle" });
   const [games, setGames] = useState<PlayerGame[]>([]);
@@ -93,6 +99,10 @@ export function PlayerReport() {
     ctrl.current?.abort();
     const c = new AbortController();
     ctrl.current = c;
+    // Stopped, or the page was left: free the form again. Finished games are kept for the next run.
+    const stopped = () => {
+      if (ctrl.current === c) setRun({ kind: "done", skipped: 0 });
+    };
     const depth = DEPTHS.find((d) => d.id === depthId)!.depth;
     setGames([]);
     setPlayer(name);
@@ -119,7 +129,7 @@ export function PlayerReport() {
     // Lets /admin show who has seen their report.
     const record = reportRecorder({ runId: crypto.randomUUID(), site, username: name, requested: count });
     for (let i = 0; i < picked.length; i++) {
-      if (c.signal.aborted) return;
+      if (c.signal.aborted) return stopped();
       const { online, color, parsed } = picked[i];
       const label = `${online.white} vs ${online.black}`;
       const id = gameId(parsed.startFen, parsed.sans, parsed.headers);
@@ -132,7 +142,7 @@ export function PlayerReport() {
           signal: c.signal,
           onProgress: (d, t) => setRun({ kind: "analysing", game: i + 1, total: picked.length, done: d, moves: t, label }),
         }).catch(() => null);
-        if (c.signal.aborted) return;
+        if (c.signal.aborted) return stopped();
         game = review ? summariseGame(parsed, review, color, { pgn: online.pgn, url: online.url, date: online.date, speed: online.speed }) : null;
         if (game) {
           saveGame(game, depth);

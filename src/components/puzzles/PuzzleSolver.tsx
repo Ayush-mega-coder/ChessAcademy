@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Arrow } from "react-chessboard";
 import type { Puzzle } from "@/data/puzzles";
 import { ChessBoard, type HighlightKind } from "@/components/board/ChessBoard";
@@ -74,8 +74,7 @@ export function PuzzleSolver({ puzzle, isDaily = false, onNext, nextLabel = "Nex
   const { progress, hydrated } = useProgress();
   const sans = useMemo(() => solutionSan(puzzle), [puzzle]);
 
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
+  // Pending timers are not cancelled when the page is left: the page can be shown again, and would be stuck mid-move.
   const later = (fn: () => void, ms: number) => {
     timers.current.push(setTimeout(fn, ms));
   };

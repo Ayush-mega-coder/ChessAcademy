@@ -312,6 +312,11 @@ export function GameAnalysis() {
     if (!engine) return true;
     const depth = Math.min(14, rv?.depth ?? 12);
     analysePosition(engine, tried.fen, { depth, multipv: 1 }).then((a) => {
+      // The page was left before the engine answered: let the player try again.
+      if (!a.lines.length && a.depth !== 99) {
+        setRetry((r) => (r && r.tried?.fen === tried.fen ? { ...r, tried: null, verdict: "waiting" } : r));
+        return;
+      }
       const loss = retryMove.winBefore - winFor(a.score, move.color, winSlope(rv?.ratings[move.color]));
       setRetry((r) =>
         r && r.tried?.fen === tried.fen ? { ...r, verdict: loss <= 2 ? "right" : loss <= 6 ? "close" : "wrong" } : r,

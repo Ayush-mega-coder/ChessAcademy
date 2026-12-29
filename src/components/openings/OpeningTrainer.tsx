@@ -149,9 +149,7 @@ function LessonPlayer({ opening, lesson, mode }: { opening: OpeningCourse; lesso
     [opening.slug, lesson.id, today],
   );
 
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
+  // Pending timers are not cancelled when the page is left: the page can be shown again, and would be stuck mid-move.
 
   // Practice: the opponent's book moves are played automatically.
   const sideToMove = index < total ? line.moves[index].color : null;

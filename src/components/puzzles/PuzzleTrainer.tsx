@@ -21,6 +21,18 @@ export function PuzzleTrainer() {
   const [session, setSession] = useState({ solved: 0, attempted: 0 });
   const { progress, hydrated } = useProgress();
 
+  // The page is kept when it is left, so a link to another level has to change the level here.
+  const linkLevel = params.get("level");
+  const [seenLink, setSeenLink] = useState(linkLevel);
+  if (linkLevel !== seenLink) {
+    setSeenLink(linkLevel);
+    if (linkLevel) {
+      setLevel(parseLevel(linkLevel));
+      setTheme("All");
+      setCurrentId(null);
+    }
+  }
+
   const list = useMemo(
     () =>
       PUZZLES.filter((p) => (level === "All" || p.difficulty === level) && (theme === "All" || p.themes.includes(theme))).sort(

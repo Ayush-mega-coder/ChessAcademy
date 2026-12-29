@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { PageNotes } from "@/components/ui/PageNotes";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PuzzleRush } from "@/components/puzzles/PuzzleRush";
@@ -18,7 +19,9 @@ export default function RushPage() {
         <PuzzleModes active="rush" />
       </div>
       <div className="mt-6">
-        <PuzzleRush />
+        <Suspense fallback={<div className="h-80 animate-pulse rounded-2xl bg-ink-700/40" />}>
+          <PuzzleRush />
+        </Suspense>
       </div>
       <PageNotes>
         <h2>What Puzzle Rush trains</h2>

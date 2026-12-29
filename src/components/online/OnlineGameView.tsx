@@ -92,7 +92,8 @@ function OnlineGame({ id }: { id: string }) {
       onPlayAhead={playAhead}
       onDropAhead={dropAhead}
       onTell={tell}
-      onNavigate={(path) => router.push(path)}
+      // Replace, not push: this page forwards to the rematch every time it opens, so Back would be trapped here.
+      onNavigate={(path) => router.replace(path)}
     />
   );
 }

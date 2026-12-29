@@ -20,6 +20,15 @@ export function LoginPanel() {
     if (account.status === "signed-in") router.replace(next);
   }, [account.status, next, router]);
 
+  // Back from Google's page: browsers restore this page as it was, with its buttons still switched off.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setBusy(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+
   if (account.status === "disabled") {
     return (
       <p className="text-sm text-fog-300">
@@ -66,7 +75,12 @@ export function LoginPanel() {
         <span className="h-px flex-1 bg-white/10" /> or use your email <span className="h-px flex-1 bg-white/10" />
       </div>
       {sent ? (
-        <p className="rounded-xl bg-success/10 p-4 text-sm text-success ring-1 ring-success/30">Check your inbox — we sent a sign-in link to {email}.</p>
+        <div className="rounded-xl bg-success/10 p-4 text-sm text-success ring-1 ring-success/30">
+          <p>Check your inbox — we sent a sign-in link to {email}.</p>
+          <button type="button" onClick={() => setSent(false)} className="mt-2 text-azure-300 hover:text-azure-200">
+            Use a different email
+          </button>
+        </div>
       ) : (
         <form onSubmit={emailLink} className="space-y-2">
           <label htmlFor="email" className="sr-only">Email</label>

@@ -78,3 +78,56 @@ test("look back through the moves during a game", async ({ page }) => {
   await clickMove(page, "play", "d2", "d4"); // the game goes on
   await expect(page.getByTestId("move-list")).toContainText("d4");
 });
+
+test("Back from a game returns to the level choice, and Forward resumes the game", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("main").getByRole("link", { name: /^Play$/ }).click();
+  await page.getByTestId("level-easy").click();
+  await page.getByTestId("play-start").click();
+  await expect(page.locator("#play-area")).toBeVisible();
+
+  await page.goBack();
+  await expect(page.getByTestId("play-start")).toBeVisible();
+  await expect(page.locator("#play-area")).toBeHidden();
+  await page.goForward();
+  await expect(page.locator("#play-area")).toBeVisible();
+
+  // A different level can be picked without refreshing.
+  await page.goBack();
+  await page.getByTestId("level-beginner").click();
+  await page.getByTestId("play-start").click();
+  await expect(page.locator("#play-area")).toBeVisible();
+
+  // Leaving the page and opening Play again also offers the levels.
+  await page.getByRole("link", { name: "64 Squares" }).first().click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole("main").getByRole("link", { name: /^Play$/ }).click();
+  await expect(page.getByTestId("play-start")).toBeVisible();
+  await expect(page.locator("#play-area")).toBeHidden();
+});
+
+test("a game survives leaving the page; 'Change opponent' and a refresh show the levels", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/play");
+  await page.getByTestId("level-beginner").click();
+  await page.getByTestId("play-start").click();
+  await clickMove(page, "play", "e2", "e4");
+  await expect(page.getByTestId("play-container")).toHaveAttribute("data-fen", / w .* 2$/, { timeout: 30_000 });
+  const fen = await page.getByTestId("play-container").getAttribute("data-fen");
+
+  await page.goBack();
+  await expect(page.getByTestId("play-start")).toBeVisible();
+  await page.goForward();
+  await expect(page.getByTestId("play-container")).toHaveAttribute("data-fen", fen!);
+  // The computer still answers after the game was hidden.
+  await clickMove(page, "play", "d2", "d3");
+  await expect(page.getByTestId("play-container")).toHaveAttribute("data-fen", / w .* 3$/, { timeout: 30_000 });
+
+  await page.getByRole("button", { name: /Change opponent/ }).click();
+  await expect(page.getByTestId("play-start")).toBeVisible();
+  await page.getByTestId("play-start").click();
+  await expect(page.locator("#play-area")).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId("play-start")).toBeVisible();
+  expect(errors).toEqual([]);
+});

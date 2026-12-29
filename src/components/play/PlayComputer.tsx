@@ -12,6 +12,7 @@ import { usePremove } from "@/components/board/usePremove";
 import { AnalyseGameButton } from "@/components/analysis/AnalyseGameButton";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { useHistoryStep } from "@/lib/history/useHistoryStep";
 import { START_FEN, describeStatus, type MoveInput } from "@/lib/chess/moves";
 import { ENGINE_LEVELS, getLevel, uciToMove, type EngineLevel } from "@/lib/engine/stockfish";
 import { useEngine } from "@/lib/engine/useEngine";
@@ -42,16 +43,6 @@ function validFen(fen: string): string | null {
   }
 }
 
-/** Marks a running game in the address, so the browser's Back button returns to the level choice. */
-const GAME_PARAM = "game";
-
-function urlWithGame(on: boolean) {
-  const url = new URL(window.location.href);
-  if (on) url.searchParams.set(GAME_PARAM, "1");
-  else url.searchParams.delete(GAME_PARAM);
-  return `${url.pathname}${url.search}`;
-}
-
 export function PlayComputer() {
   const params = useSearchParams();
   const initialFen = params.get("fen");
@@ -62,7 +53,8 @@ export function PlayComputer() {
   const [fenError, setFenError] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [gameId, setGameId] = useState(0);
-  const playing = settings !== null && params.has(GAME_PARAM);
+  const step = useHistoryStep("game");
+  const playing = settings !== null && step.active;
 
   useEffect(() => {
     if (playing) document.getElementById("play-area")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -87,13 +79,12 @@ export function PlayComputer() {
     const userColor = colorChoice === "random" ? (Math.random() < 0.5 ? "w" : "b") : colorChoice;
     setSettings({ level: getLevel(levelId), userColor, startFen });
     setGameId((g) => g + 1);
-    // After a refresh the address can already say "game"; don't add a second step for Back then.
-    if (!params.has(GAME_PARAM)) window.history.pushState(null, "", urlWithGame(true));
+    step.enter();
   };
 
   const newGame = () => {
     setSettings(null);
-    window.history.replaceState(null, "", urlWithGame(false));
+    step.leave();
   };
 
   const setup = (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Chess, type Move } from "chess.js";
 import type { FamousGame } from "@/data/games";
 import { ChessBoard, type HighlightKind } from "@/components/board/ChessBoard";
@@ -39,9 +39,7 @@ export function GameViewer({ game }: { game: FamousGame }) {
   const [orientation, setOrientation] = useState<"white" | "black">(winner === "w" ? "white" : "black");
   const [mode, setMode] = useState<"watch" | "guess">("watch");
   const [guess, setGuess] = useState({ right: 0, tries: 0, wrong: null as { from: string; to: string } | null, revealed: false });
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  // Pending timers are not cancelled when the page is left: the page can be shown again, and would be stuck mid-move.
 
   // Autoplay
   useEffect(() => {
@@ -84,7 +82,7 @@ export function GameViewer({ game }: { game: FamousGame }) {
   const advanceAfterGuess = (from: number) => {
     setIndex(from + 1);
     if (from + 1 < total) {
-      timers.current.push(setTimeout(() => setIndex(from + 2), REPLY_MS));
+      setTimeout(() => setIndex(from + 2), REPLY_MS);
     }
   };
 
@@ -99,7 +97,7 @@ export function GameViewer({ game }: { game: FamousGame }) {
       return true;
     }
     setGuess((g) => ({ ...g, wrong: { from: played.from, to: played.to } }));
-    timers.current.push(setTimeout(() => setGuess((g) => ({ ...g, wrong: null })), 700));
+    setTimeout(() => setGuess((g) => ({ ...g, wrong: null })), 700);
     return false;
   };
 

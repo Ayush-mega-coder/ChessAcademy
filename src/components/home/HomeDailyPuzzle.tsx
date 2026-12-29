@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ChessBoard, type HighlightKind } from "@/components/board/ChessBoard";
 import { Badge, difficultyTone } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
@@ -33,8 +33,7 @@ function Solver({ today }: { today: string }) {
   const [wrong, setWrong] = useState<string[] | null>(null);
   const [mistakes, setMistakes] = useState(0);
   const recorded = useRef(false);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  // Pending timers are not cancelled when the page is left: the page can be shown again, and would be stuck mid-move.
 
   const solvedBefore = hydrated && Boolean(progress.dailyCompleted[today]);
 
@@ -61,7 +60,7 @@ function Solver({ today }: { today: string }) {
       playSound("puzzle-wrong");
       if (v.move) {
         setWrong([v.move.from, v.move.to]);
-        timers.current.push(setTimeout(() => setWrong(null), 700));
+        setTimeout(() => setWrong(null), 700);
       }
       return false;
     }
@@ -70,20 +69,18 @@ function Solver({ today }: { today: string }) {
     if (v.complete) {
       setPhase("solved");
       record(true);
-      timers.current.push(setTimeout(() => playSound("puzzle-correct"), 250));
+      setTimeout(() => playSound("puzzle-correct"), 250);
       return true;
     }
     setPhase("reply");
-    timers.current.push(
-      setTimeout(() => {
-        const g = positionAt(puzzle, ply + 2);
-        const last = g.history({ verbose: true }).at(-1);
-        setFen(g.fen());
-        setLastMove(last ? { from: last.from, to: last.to } : null);
-        setPly(ply + 2);
-        setPhase("solving");
-      }, 450),
-    );
+    setTimeout(() => {
+      const g = positionAt(puzzle, ply + 2);
+      const last = g.history({ verbose: true }).at(-1);
+      setFen(g.fen());
+      setLastMove(last ? { from: last.from, to: last.to } : null);
+      setPly(ply + 2);
+      setPhase("solving");
+    }, 450);
     return true;
   };
 

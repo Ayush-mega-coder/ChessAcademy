@@ -40,6 +40,9 @@ export function FriendLobby() {
     };
   }, [userId]);
 
+  // Coming back from a created game: the button must work again.
+  useEffect(() => () => setBusy(false), []);
+
   const create = async () => {
     setBusy(true);
     setError(null);
