@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Logo } from "./Logo";
 import { useElo } from "@/lib/rating/useElo";
 import { useIsAdmin } from "@/lib/stats/useIsAdmin";
@@ -71,6 +71,28 @@ function isActive(pathname: string, href: string, match?: string[]) {
 export function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+
+  // Any page change closes the menu, including the phone's back button.
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setOpen(false);
+  }
+
+  // So does tapping any link (bottom tabs, logo, sign in), even one to the current page, or tapping outside.
+  useEffect(() => {
+    if (!open) return;
+    const onClick = (e: MouseEvent) => {
+      // composedPath, not target.closest: the tapped menu icon may already have been swapped out.
+      const path = e.composedPath();
+      const header = headerRef.current;
+      if ((header && !path.includes(header)) || path.some((n) => n instanceof HTMLAnchorElement)) setOpen(false);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [open]);
+
   const { progress, hydrated } = useProgress();
   const today = useToday();
   const streak = hydrated && today ? currentStreak(progress, today) : 0;
@@ -97,7 +119,7 @@ export function Navbar() {
         : MENU;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/5 bg-ink-900/75 backdrop-blur-xl">
+    <header ref={headerRef} className="sticky top-0 z-40 border-b border-white/5 bg-ink-900/75 backdrop-blur-xl">
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Logo />
         <ul className="hidden items-center gap-1 lg:flex">
@@ -145,7 +167,7 @@ export function Navbar() {
         </div>
       </nav>
       {open && (
-        <div className="max-h-[calc(100svh-4rem)] overflow-y-auto border-t border-white/5 px-4 pb-6 lg:hidden animate-fade-up">
+        <div className="max-h-[calc(100svh-4rem)] overflow-y-auto border-t border-white/5 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:hidden animate-fade-up">
           <div className="grid gap-5 pt-4 sm:grid-cols-2">
             {menu.map((group) => (
               <div key={group.title}>
