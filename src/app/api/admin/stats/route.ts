@@ -1,5 +1,5 @@
 import { adminClient } from "@/lib/online/server";
-import { ADMIN_TZ, buildUserStats, isAdminEmail, type AdminStats, type AnalysisStats, type AuthUserLite, type FeedbackItem, type PlayerVisits, buildReportViewers, buildReturning, type ProfileLite, type ReportRow, type SiteStats } from "@/lib/stats/admin";
+import { ADMIN_TZ, buildUserStats, isAdminEmail, type AdminStats, type AnalysisRow, type AnalysisStats, type AuthUserLite, type FeedbackItem, type PlayerVisits, buildAnalysesByPlayer, buildReportViewers, buildReturning, type ProfileLite, type ReportRow, type SiteStats } from "@/lib/stats/admin";
 
 /** Dashboard numbers for the site owner. Anyone else gets a plain 404. */
 export async function GET(request: Request) {
@@ -65,6 +65,28 @@ export async function GET(request: Request) {
   const profileRows = ((profiles.data ?? []) as unknown as ProfileLite[]);
   const returning = pv.error ? null : buildReturning((pv.data ?? []) as PlayerVisits[], users, profileRows);
 
+  // Who analysed how many games. Read newest first, 1000 rows at a time (Supabase's limit).
+  let analysisRows: AnalysisRow[] | null = analyses ? [] : null;
+  for (let before: number | null = null, page = 0; analysisRows; page++) {
+    if (page === 50) {
+      notes.push("Games analysed per player counts only the latest 50,000 games.");
+      break;
+    }
+    let query = sb.from("game_analyses").select("id, created_at, user_id").order("id", { ascending: false }).limit(1000);
+    if (before !== null) query = query.lt("id", before);
+    const { data, error } = await query;
+    if (error) {
+      notes.push(`Couldn't read games analysed per player: ${error.message}`);
+      analysisRows = null;
+      break;
+    }
+    const batch = data as AnalysisRow[];
+    analysisRows.push(...batch);
+    if (batch.length < 1000) break;
+    before = batch[batch.length - 1].id;
+  }
+  const analysesByPlayer = analysisRows && buildAnalysesByPlayer(analysisRows, users, profileRows, { days, tz });
+
   // Supabase returns at most 1000 rows at a time.
   let reportRows: ReportRow[] | null = [];
   for (let from = 0; from < 20_000; from += 1000) {
@@ -90,6 +112,7 @@ export async function GET(request: Request) {
     users: buildUserStats(users, ((profiles.data ?? []) as unknown as ProfileLite[]).map((p) => ({ ...p, solved: Number(p.solved ?? 0) || 0 })), ((games.data ?? []) as { played_at: string }[]).map((g) => g.played_at), { days, tz }),
     site,
     analyses,
+    analysesByPlayer,
     feedback,
     returning,
     reports,

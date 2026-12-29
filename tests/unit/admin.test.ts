@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildUserStats, dayKey, isAdminEmail, lastDays } from "@/lib/stats/admin";
+import { buildAnalysesByPlayer, buildUserStats, dayKey, isAdminEmail, lastDays } from "@/lib/stats/admin";
 import { cleanEvent, deviceOf, referrerHost } from "@/lib/stats/track";
 import { ago, formatDuration } from "@/components/admin/AdminDashboard";
 
@@ -71,5 +71,35 @@ describe("admin numbers", () => {
     expect(formatDuration(125)).toBe("2m 05s");
     expect(formatDuration(3720)).toBe("1h 2m");
     expect(ago("2026-12-06T05:30:00Z", now.getTime())).toBe("30 min ago");
+  });
+});
+
+describe("games analysed per player", () => {
+  const user = (id: string) => ({ id, email: `${id}@x.com`, created_at: "2026-11-01T00:00:00Z" });
+  const row = (id: number, user_id: string | null, created_at: string) => ({ id, user_id, created_at });
+  it("counts range and all time per player, with guests apart", () => {
+    const r = buildAnalysesByPlayer(
+      [
+        row(6, "b", "2026-12-06T05:00:00Z"),
+        row(5, "a", "2026-12-05T05:00:00Z"),
+        row(4, "b", "2026-12-04T05:00:00Z"),
+        row(3, null, "2026-12-04T05:00:00Z"),
+        row(2, "a", "2026-11-01T05:00:00Z"),
+        row(1, "a", "2026-11-01T04:00:00Z"),
+      ],
+      [user("a"), user("b")],
+      [],
+      { days: 7, now },
+    );
+    expect(r.players.map((p) => [p.name, p.inRange, p.total, p.at])).toEqual([
+      ["b", 2, 2, "2026-12-06T05:00:00Z"],
+      ["a", 1, 3, "2026-12-05T05:00:00Z"],
+    ]);
+    expect(r.guests).toEqual({ inRange: 1, total: 1 });
+  });
+  it("starts the range at midnight in India", () => {
+    // 7 days ending 6 Dec start on 30 Nov, 00:00 IST = 29 Nov, 18:30 UTC.
+    const r = buildAnalysesByPlayer([row(2, "a", "2026-11-29T18:30:00Z"), row(1, "a", "2026-11-29T18:29:00Z")], [user("a")], [], { days: 7, now });
+    expect(r.players[0]).toMatchObject({ inRange: 1, total: 2 });
   });
 });

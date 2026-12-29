@@ -115,3 +115,10 @@ body {
 .board-root svg {
   pointer-events: none;
 }
+
+/* Google marks a slot "unfilled" when it has no ad for it: close the empty gap (our own box and automatic ads). */
+ins.adsbygoogle[data-ad-status="unfilled"],
+.ad-slot:has(ins[data-ad-status="unfilled"]),
+.google-auto-placed:has(ins[data-ad-status="unfilled"]) {
+  display: none !important;
+}

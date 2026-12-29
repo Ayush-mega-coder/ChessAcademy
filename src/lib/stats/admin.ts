@@ -266,6 +266,67 @@ export function buildReportViewers(rows: ReportRow[], users: AuthUserLite[], pro
   return [...out.values()];
 }
 
+/** A row of game_analyses: one analysed game. No user_id for guests and deleted accounts. */
+export interface AnalysisRow {
+  id: number;
+  created_at: string;
+  user_id: string | null;
+}
+
+/** One signed-in player's analysed games; `at` is their latest one. */
+export interface PlayerAnalyses extends Person {
+  inRange: number;
+  total: number;
+}
+
+export interface AnalysesByPlayer {
+  players: PlayerAnalyses[];
+  guests: { inRange: number; total: number };
+}
+
+/** Counts analysed games per player, most in the range first. Days match the "Games analysed" card. */
+export function buildAnalysesByPlayer(
+  rows: AnalysisRow[],
+  users: AuthUserLite[],
+  profiles: ProfileLite[],
+  { days, now = new Date(), tz = ADMIN_TZ }: { days: number; now?: Date; tz?: string },
+): AnalysesByPlayer {
+  const userById = new Map(users.map((u) => [u.id, u]));
+  const profById = new Map(profiles.map((p) => [p.id, p]));
+  const firstDay = lastDays(days, now, tz)[0];
+  const roughStart = now.getTime() - (days + 1) * 86_400_000;
+  const guests = { inRange: 0, total: 0 };
+  const out = new Map<string, PlayerAnalyses>();
+  for (const r of rows) {
+    const recent = Date.parse(r.created_at) >= roughStart && dayKey(r.created_at, tz) >= firstDay;
+    let count: { inRange: number; total: number } = guests;
+    if (r.user_id) {
+      let v = out.get(r.user_id);
+      if (!v) {
+        const u = userById.get(r.user_id);
+        const p = profById.get(r.user_id);
+        v = {
+          id: r.user_id,
+          name: p?.display_name || p?.username || u?.email?.split("@")[0] || "Player",
+          username: p?.username ?? null,
+          email: u?.email ?? null,
+          avatar: p?.avatar_url ?? null,
+          at: r.created_at,
+          inRange: 0,
+          total: 0,
+        };
+        out.set(r.user_id, v);
+      }
+      if (Date.parse(r.created_at) > Date.parse(v.at!)) v.at = r.created_at;
+      count = v;
+    }
+    count.total++;
+    if (recent) count.inRange++;
+  }
+  const players = [...out.values()].sort((a, b) => b.inRange - a.inRange || b.total - a.total || Date.parse(b.at!) - Date.parse(a.at!));
+  return { players, guests };
+}
+
 export interface FeedbackItem {
   id: number;
   created_at: string;
@@ -284,6 +345,8 @@ export interface AdminStats {
   site: SiteStats | null;
   /** Games analysed; null until migration 0007 has been run. */
   analyses: AnalysisStats | null;
+  /** Games analysed by each player; null until migration 0007 has been run. */
+  analysesByPlayer: AnalysesByPlayer | null;
   /** Latest messages from the feedback box; null until migration 0009 has been run. */
   feedback: FeedbackItem[] | null;
   /** Signed-in players' visits, newest first; null until migration 0010 has been run. */

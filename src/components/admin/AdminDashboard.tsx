@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { startAccount, useAccount } from "@/lib/account/account";
 import { supabase } from "@/lib/account/supabase";
-import type { AdminStats, Person, ReportViewer } from "@/lib/stats/admin";
+import type { AdminStats, AnalysesByPlayer, Person, ReportViewer } from "@/lib/stats/admin";
 import { Avatar } from "@/components/account/Avatar";
 import { Button } from "@/components/ui/Button";
 import { BarChart } from "./BarChart";
@@ -202,6 +202,13 @@ function Body({ data }: { data: AdminStats }) {
           )}
         </Panel>
       </div>
+      <Panel title={`Games analysed by each player${data.analysesByPlayer ? ` · ${data.analysesByPlayer.players.length}` : ""}`}>
+        {!data.analysesByPlayer ? (
+          <Empty>{a ? "Couldn't load this list. Try Refresh." : "Run migration 0007 to start counting analysed games."}</Empty>
+        ) : (
+          <PlayerAnalysesTable data={data.analysesByPlayer} days={data.days} />
+        )}
+      </Panel>
       <Panel title={`Who saw their game report${data.reports ? ` · ${data.reports.length}` : ""}`}>
         {!data.reports ? (
           <Empty>Run migration 0012 to see who views their 20-game report.</Empty>
@@ -284,6 +291,56 @@ function Body({ data }: { data: AdminStats }) {
         Visits are counted by this site itself: an anonymous id per browser, a new visit after 30 minutes away, and time counted only while the tab is open and in use. Admin pages aren&apos;t counted. Days are in India time.
       </p>
     </>
+  );
+}
+
+function PlayerAnalysesTable({ data, days }: { data: AnalysesByPlayer; days: number }) {
+  const { players, guests } = data;
+  if (!players.length && !guests.total) return <Empty>No games analysed yet.</Empty>;
+  return (
+    <div data-testid="admin-player-analyses">
+      <div className="scroll-thin max-h-[32rem] overflow-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="text-xs text-fog-500">
+            <tr>
+              <th className="py-2 pr-3 font-medium">Player</th>
+              <th className="px-2 py-2 text-right font-medium">{days} days</th>
+              <th className="px-2 py-2 text-right font-medium">All time</th>
+              <th className="py-2 pl-2 text-right font-medium">Latest</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/5">
+            {players.map((p) => (
+              <tr key={p.id}>
+                <td className="w-full max-w-0 py-2 pr-3">
+                  <span className="flex items-center gap-2">
+                    <Avatar url={p.avatar} name={p.name} size={24} />
+                    <span className="min-w-0">
+                      <Link href={p.username ? `/u/${p.username}` : "#"} className="block truncate text-fog-100 hover:text-azure-200">{p.name}</Link>
+                      <span className="block truncate text-xs text-fog-500">{p.email ?? ""}</span>
+                    </span>
+                  </span>
+                </td>
+                <td className="px-2 py-2 text-right font-semibold tabular-nums text-fog-100">{p.inRange}</td>
+                <td className="px-2 py-2 text-right tabular-nums text-fog-300">{p.total}</td>
+                <td className="whitespace-nowrap py-2 pl-2 text-right text-xs text-fog-400">{ago(p.at)}</td>
+              </tr>
+            ))}
+            {guests.total > 0 && (
+              <tr>
+                <td className="py-2 pr-3 text-fog-400">Not signed in</td>
+                <td className="px-2 py-2 text-right tabular-nums text-fog-300">{guests.inRange}</td>
+                <td className="px-2 py-2 text-right tabular-nums text-fog-300">{guests.total}</td>
+                <td />
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-[11px] text-fog-500">
+        Each game counts once per player, even if they analyse it again. Games inside a 10/20-game report count too. &quot;Not signed in&quot; also includes deleted accounts.
+      </p>
+    </div>
   );
 }
 

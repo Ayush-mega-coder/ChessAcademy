@@ -25,7 +25,7 @@ function AdUnit({ path }: { path: string }) {
   }, [path]);
 
   return (
-    <div className="mx-auto mt-16 max-w-5xl px-4 sm:px-6 lg:px-8" data-testid="ad-slot">
+    <div className="ad-slot mx-auto mt-16 max-w-5xl px-4 sm:px-6 lg:px-8" data-testid="ad-slot">
       <p className="mb-1 text-center text-[10px] uppercase tracking-[0.2em] text-fog-500">Advertisement</p>
       <ins
         ref={ref}
