@@ -7,13 +7,14 @@ import { Footer } from "@/components/layout/Footer";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { VisitTracker } from "@/components/layout/VisitTracker";
 import { ReplyNotice } from "@/components/feedback/ReplyNotice";
+import { SeekBanner } from "@/components/online/SeekBanner";
 import { InAppBrowserNotice } from "@/components/layout/InAppBrowserNotice";
 import { SignInReturn } from "@/components/account/SignInReturn";
 import { VISIT_SCRIPT_URL } from "@/lib/stats/visitScript";
 import { AdScript } from "@/components/ads/AdScript";
 import { AdSlot } from "@/components/ads/AdSlot";
 import { ADSENSE_CLIENT } from "@/lib/ads";
-import { OPEN_GRAPH, SITE_URL } from "@/lib/site";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -28,12 +29,7 @@ export const metadata: Metadata = {
     template: "%s · 64 Squares",
   },
   description:
-    "Free chess training: analyse your games with Stockfish, solve puzzles, learn openings and practise endgames. No account needed to start.",
-  // "./" is the page's own address without its query string, so /report and /report?games=20 count as one page.
-  alternates: { canonical: "./" },
-  // The picture and text shown when a link is shared. Title and description come from each page.
-  openGraph: OPEN_GRAPH,
-  twitter: { card: "summary_large_image" },
+    "Interactive chess puzzles, opening courses and structured learning paths. Train tactics daily, master the Caro-Kann and track your progress.",
   applicationName: "64 Squares",
   keywords: ["chess", "chess puzzles", "chess openings", "Caro-Kann", "chess training", "tactics"],
   // Lets AdSense verify the site is yours.
@@ -68,6 +64,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <InAppBrowserNotice />
         <Suspense fallback={null}>
           <ReplyNotice />
+        </Suspense>
+        <Suspense fallback={null}>
+          <SeekBanner />
         </Suspense>
         <main className="flex-1">{children}</main>
         <Suspense fallback={null}>

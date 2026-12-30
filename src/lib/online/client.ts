@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "@/lib/account/supabase";
+import type { OpenSeek } from "./match";
 import type { AheadMove, OnlineGameRow } from "./rules";
 
 export interface PlayerInfo {
@@ -16,7 +17,7 @@ export interface PlayerInfo {
 }
 
 /** Calls the /api/online route as the signed-in player. */
-export async function callOnline(action: string, payload: Record<string, unknown> = {}): Promise<{ game?: OnlineGameRow; error?: string }> {
+export async function callOnline(action: string, payload: Record<string, unknown> = {}): Promise<{ game?: OnlineGameRow | null; error?: string }> {
   const sb = supabase();
   if (!sb) return { error: "Accounts are not set up on this site." };
   const { data } = await sb.auth.getSession();
@@ -28,11 +29,22 @@ export async function callOnline(action: string, payload: Record<string, unknown
       headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
       body: JSON.stringify({ action, ...payload }),
     });
-    const json = (await res.json().catch(() => ({}))) as { game?: OnlineGameRow; error?: string };
+    const json = (await res.json().catch(() => ({}))) as { game?: OnlineGameRow | null; error?: string };
     if (!res.ok) return { error: json.error ?? `Something went wrong (${res.status}).` };
     return json;
   } catch {
     return { error: "Network problem — check your connection." };
+  }
+}
+
+/** Players looking for an opponent right now, or null if that couldn't be loaded. */
+export async function fetchSeeks(): Promise<OpenSeek[] | null> {
+  try {
+    const res = await fetch("/api/online", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "seeks" }) });
+    if (!res.ok) return null;
+    return ((await res.json()) as { seeks?: OpenSeek[] }).seeks ?? null;
+  } catch {
+    return null;
   }
 }
 

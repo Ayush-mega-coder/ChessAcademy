@@ -92,8 +92,7 @@ function OnlineGame({ id }: { id: string }) {
       onPlayAhead={playAhead}
       onDropAhead={dropAhead}
       onTell={tell}
-      // Replace, not push: this page forwards to the rematch every time it opens, so Back would be trapped here.
-      onNavigate={(path) => router.replace(path)}
+      onNavigate={(path) => router.push(path)}
     />
   );
 }
@@ -105,7 +104,7 @@ interface LiveProps {
   connected: boolean;
   userId: string | null;
   accountLoading: boolean;
-  onUpdate: (row: OnlineGameRow | undefined) => void;
+  onUpdate: (row: OnlineGameRow | null | undefined) => void;
   onRefetch: () => Promise<void>;
   /** Moves on the board that the server hasn't confirmed yet. */
   ahead: AheadMove[];
@@ -155,7 +154,7 @@ function LiveGame({ game, players, offset, connected, userId, accountLoading, on
   const clocks = clockState(shown, now + offset);
   const savedClocks = clockState(game, now + offset);
 
-  const updated = (row: OnlineGameRow | undefined) => {
+  const updated = (row: OnlineGameRow | null | undefined) => {
     onUpdate(row);
     if (row) onTell("changed", { version: row.version });
   };
@@ -448,7 +447,7 @@ function LiveGame({ game, players, offset, connected, userId, accountLoading, on
               </div>
             )}
             {me && game.rematch_offer === opposite(me) && <p className="mt-2 text-xs text-fog-200">Your opponent wants a rematch.</p>}
-            {me && game.status === "aborted" && <LinkButton href="/play/friend" className="mt-4">New game</LinkButton>}
+            {me && game.status === "aborted" && <LinkButton href="/play" className="mt-4">New game</LinkButton>}
             {me && game.status === "finished" && <p className="mt-3 text-xs text-fog-300">Saved to both players&apos; game history.</p>}
             {game.moves.length > 0 && (
               <button type="button" className="mt-3 text-sm text-fog-400 hover:text-fog-100" onClick={() => void copy("pgn")}>

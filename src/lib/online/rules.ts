@@ -167,6 +167,7 @@ export function applyAction(game: OnlineGameRow, action: OnlineAction, userId: s
       white_ms: game.initial_ms,
       black_ms: game.initial_ms,
       turn_started_at: now,
+      end_reason: null, // clears the "looking for an opponent" mark (see match.ts)
     };
     if (!game.white_id) patch.white_id = userId;
     else if (!game.black_id) patch.black_id = userId;

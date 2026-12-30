@@ -67,6 +67,16 @@ function query(table: string) {
       filters.push((r) => vs.includes(r[col]));
       return q;
     },
+    gt(col: string, v: string) {
+      filters.push((r) => String(r[col]) > v);
+      return q;
+    },
+    lt(col: string, v: string) {
+      filters.push((r) => String(r[col]) < v);
+      return q;
+    },
+    order: () => q,
+    limit: () => q,
     async single() {
       const r = run();
       return r.length === 1 ? { data: structuredClone(r[0]), error: null } : { data: null, error: { message: "not one row" } };
@@ -103,7 +113,7 @@ async function call(token: string | null, body: Row) {
       body: JSON.stringify(body),
     }),
   );
-  return { status: res.status, json: (await res.json()) as { game?: OnlineGameRow; error?: string; now?: number } };
+  return { status: res.status, json: (await res.json()) as { game?: OnlineGameRow | null; error?: string; now?: number; seeks?: { name: string; timeControl: string }[] } };
 }
 
 beforeEach(() => {
@@ -178,5 +188,82 @@ describe("/api/online", () => {
   it("limits open games per player", async () => {
     for (let i = 0; i < 10; i++) await call("tok-a", { action: "create", timeControl: "5+0" });
     expect((await call("tok-a", { action: "create", timeControl: "5+0" })).status).toBe(429);
+  });
+});
+
+describe("/api/online: finding an opponent", () => {
+  const seek = (tok: string, timeControl = "10+0", any = false) => call(tok, { action: "seek", timeControl, any });
+  const ping = (tok: string, gameId: string) => call(tok, { action: "seek-ping", gameId });
+  const ago = (s: number) => new Date(Date.now() - s * 1000).toISOString();
+  /** Puts someone in the queue without the matching that `seek` does. */
+  const queue = (user: string, created: string, mark = "seek", ms = 600_000) => {
+    const id = `00000000-0000-4000-9000-${String(++seq).padStart(12, "0")}`;
+    db.online_games.push({ id, created_at: created, updated_at: new Date().toISOString(), version: 0, created_by: user, white_id: user, black_id: null, status: "waiting", start_fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", moves: [], initial_ms: ms, increment_ms: 0, end_reason: mark });
+    return id;
+  };
+
+  it("matches the second player with the first, and tells the first", async () => {
+    const a = await seek("tok-a");
+    expect(a.json.game).toMatchObject({ status: "waiting", end_reason: "seek" });
+    expect((await call(null, { action: "seeks" })).json.seeks).toMatchObject([{ name: "Ayush", timeControl: "10 + 0" }]);
+    const b = await seek("tok-b");
+    expect(b.json.game).toMatchObject({ id: a.json.game!.id, status: "active", end_reason: null, white_ms: 600_000 });
+    expect((await ping("tok-a", a.json.game!.id)).json.game!.status).toBe("active");
+    expect((await call(null, { action: "seeks" })).json.seeks).toEqual([]);
+  });
+
+  it("only crosses time controls when a player accepts any", async () => {
+    const a = await seek("tok-a", "3+2");
+    expect((await seek("tok-b", "10+0")).json.game!.status).toBe("waiting");
+    expect((await seek("tok-b", "10+0", true)).json.game).toMatchObject({ id: a.json.game!.id, status: "active", initial_ms: 180_000 });
+  });
+
+  it("never matches a player with themselves, and keeps one place in the queue", async () => {
+    await seek("tok-a");
+    expect((await seek("tok-a")).json.game!.status).toBe("waiting");
+    expect(db.online_games).toHaveLength(1);
+  });
+
+  it("leaves private invites alone", async () => {
+    await call("tok-a", { action: "create", timeControl: "10+0" });
+    expect((await seek("tok-b", "10+0", true)).json.game!.status).toBe("waiting");
+    expect((await call(null, { action: "seeks" })).json.seeks).toHaveLength(1);
+    await call("tok-a", { action: "seek-cancel" });
+    expect(db.online_games.some((g) => g.created_by === "user-a")).toBe(true);
+  });
+
+  it("ignores players who have left", async () => {
+    const a = await seek("tok-a");
+    db.online_games[0].updated_at = ago(100);
+    expect((await call("tok-c", { action: "join", gameId: a.json.game!.id })).status).toBe(409);
+    expect((await seek("tok-b")).json.game!.status).toBe("waiting");
+    db.online_games.find((g) => g.created_by === "user-a")!.updated_at = ago(3600);
+    await seek("tok-c", "3+2");
+    expect(db.online_games.some((g) => g.created_by === "user-a")).toBe(false);
+    expect((await ping("tok-a", a.json.game!.id)).json.game).toBeNull(); // the browser then searches again
+  });
+
+  it("brings together two players who started at the same moment: only the later one moves", async () => {
+    const first = queue("user-a", ago(20));
+    const second = queue("user-b", ago(19));
+    expect((await ping("tok-a", first)).json.game!.status).toBe("waiting");
+    expect((await ping("tok-b", second)).json.game).toMatchObject({ id: first, status: "active", black_id: "user-b" });
+    expect(db.online_games).toHaveLength(1);
+  });
+
+  it("a player who accepts any time control moves to a later one who doesn't", async () => {
+    const flexible = queue("user-a", ago(20), "seek-any", 300_000);
+    const strict = queue("user-b", ago(5), "seek", 600_000);
+    expect((await ping("tok-b", strict)).json.game!.status).toBe("waiting");
+    expect((await ping("tok-a", flexible)).json.game).toMatchObject({ id: strict, status: "active" });
+  });
+
+  it("cancels, and refuses games without a clock and other people's pings", async () => {
+    const a = await seek("tok-a");
+    expect((await ping("tok-c", a.json.game!.id)).json.game).toBeNull();
+    await call("tok-a", { action: "seek-cancel" });
+    expect(db.online_games).toHaveLength(0);
+    expect((await seek("tok-a", "none")).status).toBe(400);
+    expect((await call(null, { action: "seek", timeControl: "10+0" })).status).toBe(401);
   });
 });

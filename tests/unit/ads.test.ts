@@ -11,7 +11,7 @@ describe("ads", () => {
     for (const p of ["/", "/learn", "/openings", "/openings/caro-kann", "/games/x", "/endgames", "/articles", "/articles/x"]) {
       expect(showsAd(p)).toBe(true);
     }
-    for (const p of ["/play", "/play/friend", "/puzzles", "/puzzles/rush", "/puzzles/daily", "/board", "/endgames/kp", "/admin", "/login", "/settings", "/dashboard", "/g/abc", "/u/someone", "/leaderboard", "/contact", "/privacy"]) {
+    for (const p of ["/play", "/play/online", "/play/friend", "/puzzles", "/puzzles/rush", "/puzzles/daily", "/board", "/endgames/kp", "/admin", "/login", "/settings", "/dashboard", "/g/abc", "/u/someone", "/leaderboard", "/contact", "/privacy"]) {
       expect(showsAd(p)).toBe(false);
     }
   });

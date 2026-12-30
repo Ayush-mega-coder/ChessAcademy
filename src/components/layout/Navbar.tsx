@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Logo } from "./Logo";
 import { useElo } from "@/lib/rating/useElo";
 import { useIsAdmin } from "@/lib/stats/useIsAdmin";
@@ -15,7 +15,6 @@ import { useAccount } from "@/lib/account/account";
 import { BuyMeACoffee } from "@/components/support/BuyMeACoffee";
 
 const LINKS = [
-  { href: "/board", label: "Analyse", match: ["/board", "/report"] },
   { href: "/puzzles/themes", label: "Puzzles", match: ["/puzzles"] },
   { href: "/openings", label: "Openings", match: ["/openings"] },
   { href: "/endgames", label: "Endgames", match: ["/endgames"] },
@@ -27,13 +26,6 @@ const LINKS = [
 
 /** Full menu for small screens, grouped like the site structure. */
 const MENU: { title: string; links: { href: string; label: string }[] }[] = [
-  {
-    title: "Analyse",
-    links: [
-      { href: "/board", label: "Analyse a game" },
-      { href: "/report", label: "Report on my last 20 games" },
-    ],
-  },
   {
     title: "Puzzles",
     links: [
@@ -57,10 +49,12 @@ const MENU: { title: string; links: { href: string; label: string }[] }[] = [
     title: "Practice",
     links: [
       { href: "/play", label: "Play the computer" },
+      { href: "/play/online", label: "Play online" },
       { href: "/play/friend", label: "Play a friend online" },
+      { href: "/board", label: "Analysis board" },
     ],
   },
-  { title: "You", links: [{ href: "/dashboard", label: "My progress" }] },
+  { title: "You", links: [{ href: "/dashboard", label: "My progress" }, { href: "/report", label: "My game report" }] },
 ];
 
 function isActive(pathname: string, href: string, match?: string[]) {
@@ -71,28 +65,6 @@ function isActive(pathname: string, href: string, match?: string[]) {
 export function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const headerRef = useRef<HTMLElement>(null);
-
-  // Any page change closes the menu, including the phone's back button.
-  const [menuPath, setMenuPath] = useState(pathname);
-  if (menuPath !== pathname) {
-    setMenuPath(pathname);
-    setOpen(false);
-  }
-
-  // So does tapping any link (bottom tabs, logo, sign in), even one to the current page, or tapping outside.
-  useEffect(() => {
-    if (!open) return;
-    const onClick = (e: MouseEvent) => {
-      // composedPath, not target.closest: the tapped menu icon may already have been swapped out.
-      const path = e.composedPath();
-      const header = headerRef.current;
-      if ((header && !path.includes(header)) || path.some((n) => n instanceof HTMLAnchorElement)) setOpen(false);
-    };
-    document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
-  }, [open]);
-
   const { progress, hydrated } = useProgress();
   const today = useToday();
   const streak = hydrated && today ? currentStreak(progress, today) : 0;
@@ -119,7 +91,7 @@ export function Navbar() {
         : MENU;
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-40 border-b border-white/5 bg-ink-900/75 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-white/5 bg-ink-900/75 backdrop-blur-xl">
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Logo />
         <ul className="hidden items-center gap-1 lg:flex">
@@ -127,7 +99,7 @@ export function Navbar() {
             <li key={l.href}>
               <Link
                 href={l.href}
-                className={`rounded-lg px-2.5 py-2 text-sm font-medium transition-colors xl:px-3 ${
+                className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                   isActive(pathname, l.href, l.match) ? "bg-azure-500/15 text-azure-200" : "text-fog-300 hover:bg-white/5 hover:text-fog-50"
                 }`}
               >
@@ -139,7 +111,7 @@ export function Navbar() {
         <div className="flex shrink-0 items-center gap-2">
           <Link
             href="/dashboard"
-            className="hidden items-center gap-3 rounded-xl bg-ink-700/60 px-3 py-1.5 text-xs ring-1 ring-white/10 transition hover:ring-azure-300/30 sm:flex lg:hidden xl:flex"
+            className="hidden items-center gap-3 rounded-xl bg-ink-700/60 px-3 py-1.5 text-xs ring-1 ring-white/10 transition hover:ring-azure-300/30 sm:flex"
             aria-label="Your streak and Elo"
           >
             <span className="flex items-center gap-1 text-gold" data-testid="nav-streak">
@@ -167,7 +139,7 @@ export function Navbar() {
         </div>
       </nav>
       {open && (
-        <div className="max-h-[calc(100svh-4rem)] overflow-y-auto border-t border-white/5 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:hidden animate-fade-up">
+        <div className="max-h-[calc(100svh-4rem)] overflow-y-auto border-t border-white/5 px-4 pb-6 lg:hidden animate-fade-up">
           <div className="grid gap-5 pt-4 sm:grid-cols-2">
             {menu.map((group) => (
               <div key={group.title}>

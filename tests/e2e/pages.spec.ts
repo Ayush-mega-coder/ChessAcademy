@@ -19,6 +19,7 @@ const ROUTES = [
   "/puzzles/themes/fork",
   "/puzzles/rush",
   "/play",
+  "/play/online",
   "/play/friend",
   "/endgames",
   "/endgames/lucena",

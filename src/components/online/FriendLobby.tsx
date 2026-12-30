@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { accountsEnabled, supabase } from "@/lib/account/supabase";
 import { useAccount } from "@/lib/account/account";
 import { callOnline } from "@/lib/online/client";
+import { isSeek } from "@/lib/online/match";
 import { TIME_CONTROLS, colorOf, describeTimeControl, sideToMove, type OnlineGameRow } from "@/lib/online/rules";
 
 type ColorChoice = "w" | "random" | "b";
@@ -34,14 +35,11 @@ export function FriendLobby() {
       .in("status", ["waiting", "active"])
       .order("updated_at", { ascending: false })
       .limit(10)
-      .then(({ data }) => !cancelled && setOpen((data as OnlineGameRow[] | null) ?? []));
+      .then(({ data }) => !cancelled && setOpen(((data as OnlineGameRow[] | null) ?? []).filter((g) => !isSeek(g))));
     return () => {
       cancelled = true;
     };
   }, [userId]);
-
-  // Coming back from a created game: the button must work again.
-  useEffect(() => () => setBusy(false), []);
 
   const create = async () => {
     setBusy(true);

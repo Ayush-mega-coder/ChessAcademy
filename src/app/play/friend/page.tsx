@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PageNotes } from "@/components/ui/PageNotes";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PlayModes } from "@/components/play/PlayModes";
 import { FriendLobby } from "@/components/online/FriendLobby";
 
 export const metadata: Metadata = {
@@ -14,6 +15,7 @@ export default function PlayFriendPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <PageHeader eyebrow="Play online" title="Play a friend" description="Pick a time control, create the game and send the invite link. Moves appear on both screens instantly." />
+      <PlayModes current="friend" />
       <div className="mt-6">
         <Suspense fallback={<div className="h-80 animate-pulse rounded-2xl bg-ink-700/40" />}>
           <FriendLobby />

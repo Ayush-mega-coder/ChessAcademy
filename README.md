@@ -119,6 +119,7 @@ Any Node host works (`npm run build && npm start`). On Vercel, import the reposi
 | `/puzzles/rush` | Puzzle Rush: 3-minute, 5-minute and survival modes with personal bests |
 | `/endgames` | Endgame trainer: basic mates, king and pawn, Lucena, Philidor — played against Stockfish |
 | `/play` | Play the computer at five levels, from any position (`/play?fen=…&level=easy`) |
+| `/play/online` | Find an opponent online |
 | `/dashboard` | Daily goal, streak, strengths and weaknesses by theme, rush/endgame/game stats |
 
 ### Puzzle library
@@ -144,6 +145,13 @@ headers are needed.
 Google / email sign-in, public profiles (`/u/<username>`), cloud-synced progress, game history and a leaderboard,
 powered by [Supabase](https://supabase.com). Without the two `NEXT_PUBLIC_SUPABASE_*` variables the site runs exactly as
 before, with progress kept in the browser. Setup steps: [docs/ACCOUNTS_SETUP.md](docs/ACCOUNTS_SETUP.md).
+
+## Play online (optional)
+
+`/play/online` finds an opponent among the players who are looking at that moment. The search goes on while the player uses the
+rest of the site (for example to play the computer), and `SeekBanner` tells them when someone turns up. Searches are
+`waiting` rows in `online_games` marked in `end_reason` (`src/lib/online/match.ts`), so there is no extra SQL to run: it
+works as soon as play-a-friend does.
 
 ## Play a friend online (optional)
 

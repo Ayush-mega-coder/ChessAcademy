@@ -1,4 +1,6 @@
 import { adminClient, saveToHistory } from "@/lib/online/server";
+import { cancelSeeks, listSeeks, pingSeek, seekHasLeft, startSeek } from "@/lib/online/matchServer";
+import { getSeekTimeControl } from "@/lib/online/match";
 import { applyAction, getTimeControl, newGameRow, rematchRow, type OnlineAction, type OnlineGameRow } from "@/lib/online/rules";
 
 /**
@@ -28,6 +30,9 @@ export async function POST(request: Request) {
   const sb = adminClient();
   if (!sb) return error(503, "Online play isn't set up on this site yet (SUPABASE_SECRET_KEY is missing).");
 
+  // Who is looking for a game right now. Anyone may see this.
+  if (action === "seeks") return Response.json({ seeks: await listSeeks(sb) });
+
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return error(401, "Please sign in to play online.");
   const gameId = String(body.gameId ?? "");
@@ -39,6 +44,23 @@ export async function POST(request: Request) {
   ]);
   const user = auth?.claims.sub ? { id: auth.claims.sub } : null;
   if (!user) return error(401, "Your sign-in has expired. Please sign in again.");
+
+  // "Play online": finding an opponent.
+  if (action === "seek") {
+    const tc = getSeekTimeControl(String(body.timeControl ?? ""));
+    if (!tc) return error(400, "Pick a time control.");
+    const r = await startSeek(sb, user.id, tc, body.any === true);
+    return "error" in r ? error(r.status, r.error) : Response.json(r);
+  }
+  if (action === "seek-ping") {
+    if (!UUID_RE.test(gameId)) return error(400, "Bad game id.");
+    const r = await pingSeek(sb, user.id, gameId);
+    return "error" in r ? error(r.status, r.error) : Response.json(r);
+  }
+  if (action === "seek-cancel") {
+    await cancelSeeks(sb, user.id);
+    return Response.json({ game: null });
+  }
 
   if (action === "create") {
     const tc = getTimeControl(String(body.timeControl ?? ""));
@@ -63,6 +85,7 @@ export async function POST(request: Request) {
 
   const game = found?.data;
   if (!game) return error(404, "Game not found.");
+  if (action === "join" && seekHasLeft(game, user.id)) return error(409, "That player has just left. Try another one.");
 
   const act = (action === "move" ? { type: "move", ply: Number(body.ply), move: String(body.move ?? "") } : { type: action }) as OnlineAction;
   const now = Date.now();
