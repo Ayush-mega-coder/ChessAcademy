@@ -22,21 +22,39 @@ Chess.com doesn't publish the exact rules for these three, so they can differ on
 
 ## Accuracy
 
-Chess.com's accuracy formula is secret. Ours is a curve with two constants, fitted to the accuracies Chess.com gave 38 public
-games (76 scores): 50 for players rated 580–1180, 16 in games rated about 1100–1560, and 10 for players rated 2850+. Games rated between
-about 1560 and 2850 weren't in the sample.
+Chess.com's accuracy formula is secret. Ours is fitted to the accuracies Chess.com itself gave real games:
 
-| At depth 14 | Average gap to Chess.com | Average difference |
-|---|---|---|
-| Before (Lichess-style formula) | 8.7 points | +7.6 (too generous) |
-| Now | 3.5 points | +0.4 |
-| Now, on games left out of the fit (cross-validation) | 3.7 points | +0.4 |
+    accuracy = 100 x mean(e^(-0.0453 x loss)) ^ (2.918 x (1 + 0.0774 x ln(moves / 30)))
 
-61 of 76 scores are within 5 points and the largest gap is 12. The same game can vary by a point or two between runs
-and depth settings. `tests/fixtures/chesscom-review.json` keeps one of the games as a regression test.
+`loss` is the win% a move gave up, on a flatter win-chance curve than the labels use (`accuracySlope`). `moves` is how
+many moves the player made, kept between 10 and 80. The earlier formula had no length term, so easy moves in long games
+pushed the score up: it was 3 points too high past 40 moves and about 1 too low in short games.
 
-The "Fast" setting (depth 10) averages 3.7 points from Chess.com on the same games. "Deep" (depth 18) was checked on 11
-of them, and wasn't used for the fit: 3.2 points, against 10.3 before.
+### Data
+
+- **Club level**: 215 public games with Chess.com's accuracies for both sides (430 scores), nearly all rapid and nearly
+  all from one player's published history, rated about 300-1600, most of them 800-1200.
+- **2800 and up**: no games with both moves and Chess.com accuracy were available. Instead, 67 scores from Chess.com
+  blitz tournament games were fitted to the published median and middle half for 2800+ blitz (86.1; 81.4-90.6, from
+  whatsthisposition.com/chess-accuracy). So this end is right on average, but not checked game by game.
+- **1400-2800** is interpolated between the two and is the least certain.
+
+### Result
+
+| Standard (depth 14) | Average gap to Chess.com | Average difference | More than 5 too high |
+|---|---|---|---|
+| Before, 215 games | 3.7 points | +1.8 (too generous) | 22% |
+| Now, same games (cross-validation) | 3.1 points | +0.1 | |
+| Before, 46 new games | 3.4 points | +1.3 | 14% |
+| Now, 46 new games never used for the fit | 2.7 points | 0.0 | 9% |
+
+Single games can still differ, by 22 points in the worst case seen: Chess.com searches with another engine setup and its
+formula isn't known. "Fast" (depth 10) is rougher: 3.8 points on average and 0.7 too low, about as far off as before.
+"Deep" (depth 18) was checked on 17 of the fitted games: 3.0 points on average and 1.3 too low.
+`tests/fixtures/chesscom-review.json` keeps one game as a regression test.
+
+The 10/20-game report keeps analysed games in the browser. Raise the version of `KEY` in `src/lib/report/cache.ts` when
+the formula changes, or old games keep their old accuracy.
 
 ## Games played on this site
 

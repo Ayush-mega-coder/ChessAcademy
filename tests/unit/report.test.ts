@@ -12,7 +12,7 @@ const counts = (over: Partial<Record<MoveClass, number>> = {}): Record<MoveClass
 });
 
 const mv = (over: Partial<PlayerMove> = {}): PlayerMove => ({
-  ply: 20, san: "Nf3", cls: "good", loss: 1, phase: "middlegame", winBefore: 50, winAfter: 49, clock: null, ...over,
+  ply: 20, san: "Nf3", cls: "good", loss: 1, accuracyLoss: 1, phase: "middlegame", winBefore: 50, winAfter: 49, clock: null, ...over,
 });
 
 function game(over: Partial<PlayerGame> = {}): PlayerGame {

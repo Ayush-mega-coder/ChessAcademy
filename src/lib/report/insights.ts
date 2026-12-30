@@ -113,8 +113,9 @@ function inTimeTrouble(g: PlayerGame, m: PlayerMove): boolean {
 
 /** Accuracy over all the player's moves in one phase, across games (moves weigh equally). */
 function phaseAccuracyAcross(games: PlayerGame[], phase: Phase): { accuracy: number | null; moves: number } {
-  const losses = games.flatMap((g) => g.moves.filter((m) => m.phase === phase && m.cls !== "book" && m.cls !== "forced").map((m) => m.loss));
-  return { accuracy: losses.length >= 6 ? gameAccuracy(losses) : null, moves: losses.length };
+  const losses = games.flatMap((g) => g.moves.filter((m) => m.phase === phase && m.cls !== "book" && m.cls !== "forced").map((m) => m.accuracyLoss));
+  const gameMoves = games.reduce((s, g) => s + g.moves.length, 0) / Math.max(1, games.length);
+  return { accuracy: losses.length >= 6 ? gameAccuracy(losses, gameMoves) : null, moves: losses.length };
 }
 
 export function buildInsights(games: PlayerGame[]): PlayerInsights {

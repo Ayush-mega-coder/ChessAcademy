@@ -12,6 +12,8 @@ export interface PlayerMove {
   cls: MoveClass;
   /** Win% given up. */
   loss: number;
+  /** The same on the accuracy curve; what gameAccuracy() takes. */
+  accuracyLoss: number;
   phase: Phase;
   winBefore: number;
   winAfter: number;
@@ -133,6 +135,7 @@ export function summariseGame(
       san: m.san,
       cls: m.cls,
       loss: round1(m.loss),
+      accuracyLoss: round1(m.accuracyLoss),
       phase: m.phase,
       winBefore: round1(m.winBefore),
       winAfter: round1(m.winAfter),

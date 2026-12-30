@@ -2,9 +2,11 @@ import type { PlayerGame } from "./games";
 
 /**
  * Analysed games are kept in this browser, so running the report again only analyses new games.
- * Newest 60 games are kept (about 0.5 MB at most).
+ * Newest 60 games are kept (about 0.5 MB at most). Raise the version when scoring changes, so games
+ * analysed with an older formula are scored again instead of showing their old accuracy.
  */
-const KEY = "64squares:report-games:v1";
+const KEY = "64squares:report-games:v2";
+const OLD_KEYS = ["64squares:report-games:v1"];
 const MAX = 60;
 
 type Stored = Record<string, PlayerGame & { savedAt: number }>;
@@ -32,6 +34,7 @@ export function cachedGame(id: string, color: string, depth: number): PlayerGame
 
 export function saveGame(game: PlayerGame, depth: number, now = Date.now()) {
   try {
+    for (const key of OLD_KEYS) window.localStorage.removeItem(key);
     const all = readAll();
     all[keyOf(game.id, game.color, depth)] = { ...game, savedAt: now };
     const kept = Object.entries(all)

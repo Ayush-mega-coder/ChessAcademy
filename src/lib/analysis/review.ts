@@ -24,6 +24,8 @@ export interface ReviewedMove {
   winAfter: number;
   /** Win% given up by the move. */
   loss: number;
+  /** The same on the accuracy curve; what gameAccuracy() takes. */
+  accuracyLoss: number;
   accuracy: number;
   /** Engine's best move in the position before this move. */
   bestUci: string | null;
@@ -149,6 +151,7 @@ export function buildReview(startFen: string, sans: string[], positions: Positio
       winBefore: c.winBefore,
       winAfter: c.winAfter,
       loss: c.loss,
+      accuracyLoss: c.accuracyLoss,
       accuracy: c.accuracy,
       bestUci: before.best,
       bestSan: uciToSan(fenBefore, before.best),
@@ -166,10 +169,10 @@ export function buildReview(startFen: string, sans: string[], positions: Positio
     const counts = emptyCounts();
     for (const m of mine) counts[m.cls]++;
     const phase = (p: Phase) => {
-      return gameAccuracy(mine.filter((m) => m.phase === p).map((m) => m.loss));
+      return gameAccuracy(mine.filter((m) => m.phase === p).map((m) => m.accuracyLoss), mine.length);
     };
     return {
-      accuracy: gameAccuracy(mine.map((m) => m.loss)),
+      accuracy: gameAccuracy(mine.map((m) => m.accuracyLoss)),
       counts,
       phases: { opening: phase("opening"), middlegame: phase("middlegame"), endgame: phase("endgame") },
     };

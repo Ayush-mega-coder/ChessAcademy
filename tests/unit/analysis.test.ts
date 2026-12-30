@@ -51,11 +51,19 @@ describe("win percentage and accuracy", () => {
 
   it("gives perfect moves ~100 accuracy and big losses low accuracy", () => {
     expect(moveAccuracy(0)).toBeCloseTo(100);
-    expect(moveAccuracy(60)).toBe(0);
+    expect(moveAccuracy(60)).toBeLessThan(1);
     expect(gameAccuracy([0, 0])).toBeCloseTo(100);
     expect(gameAccuracy([0, 60])!).toBeLessThan(30); // a blunder costs more than a perfect move earns
-    expect(gameAccuracy([90, 90])).toBe(0);
+    expect(gameAccuracy([90, 90])!).toBeLessThan(1);
     expect(gameAccuracy([])).toBeNull();
+  });
+
+  it("doesn't let a long game of easy moves hide its mistakes, and keeps a perfect game at 100", () => {
+    const game = (n: number) => Array.from({ length: n }, (_, i) => (i % 5 === 0 ? 12 : 0));
+    expect(gameAccuracy(game(60))!).toBeLessThan(gameAccuracy(game(15))!);
+    expect(gameAccuracy(Array(80).fill(0))).toBeCloseTo(100);
+    // A phase is scored with the length of the whole game.
+    expect(gameAccuracy(game(10), 60)).toBeCloseTo(gameAccuracy(game(60))!);
   });
 
   it("counts an advantage for less at lower ratings", () => {

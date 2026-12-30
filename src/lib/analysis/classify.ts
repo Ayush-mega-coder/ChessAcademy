@@ -79,10 +79,12 @@ const STRONG_SLOPE = 0.00368208;
 /** Below about 1200 an advantage is converted less often, so the same evaluation means less. */
 const CLUB_SLOPE = 0.0029;
 
+/** 0 up to a rating of 1200, 1 from 2300, in between by proportion (unknown = 1200). */
+const strength = (rating?: number | null) => Math.max(0, Math.min(1, ((rating ?? 1200) - 1200) / 1100));
+
 /** How quickly an advantage turns into winning chances for a player of this rating (unknown = 1200). */
 export function winSlope(rating?: number | null): number {
-  const t = Math.max(0, Math.min(1, ((rating ?? 1200) - 1200) / 1100));
-  return CLUB_SLOPE + (STRONG_SLOPE - CLUB_SLOPE) * t;
+  return CLUB_SLOPE + (STRONG_SLOPE - CLUB_SLOPE) * strength(rating);
 }
 
 /** Winning chances 0–100 for White (logistic model). */
@@ -115,26 +117,44 @@ export function formatScore(score: Score): string {
 }
 
 /*
- * Accuracy. Chess.com doesn't publish its formula, so this curve was fitted to the accuracies it gave
- * 38 real games (76 scores; players rated 580–1560 and 2850+), with this engine at depths 10 and 14.
- * See docs/ANALYSIS.md for the method and the error. A serious blunder costs more than
- * one perfect move earns, which is why the raw value can be negative.
+ * Accuracy. Chess.com doesn't publish its formula, so these constants were fitted to the accuracies it gave
+ * real games, with this engine at depth 14. See docs/ANALYSIS.md for the method, the games and the error.
+ *
+ * A game's accuracy is mean(e^(-decay * loss)) ^ power. The power is what makes a few bad moves count for
+ * more than many good ones earn back, and it rises with the length of the game: long games hold more easy
+ * moves, which otherwise push the average up. A game without a single error is 100 at any length.
  */
-const ACCURACY_DECAY = 0.0608;
-const BLUNDER_WEIGHT = 0.8168;
+const ACCURACY_DECAY = 0.0453;
+const ACCURACY_POWER = 2.918;
+const LENGTH_EFFECT = 0.0774;
+/** Moves per player at which the length of a game has no effect. */
+const TYPICAL_LENGTH = 30;
 
-const rawAccuracy = (loss: number) => 100 * ((1 + BLUNDER_WEIGHT) * Math.exp(-ACCURACY_DECAY * Math.max(0, loss)) - BLUNDER_WEIGHT);
-const clampPercent = (x: number) => Math.max(0, Math.min(100, x));
+/** Win-chance slopes for accuracy only (labels use winSlope): up to 1200, and from 2300. */
+const ACCURACY_SLOPE_CLUB = 0.00214;
+const ACCURACY_SLOPE_STRONG = 0.00237;
 
-/** Accuracy 0–100 of one move that gave up `loss` win%. */
-export function moveAccuracy(loss: number): number {
-  return clampPercent(rawAccuracy(loss));
+/** The win-chance curve used to score accuracy for a player of this rating (unknown = 1200). */
+export function accuracySlope(rating?: number | null): number {
+  return ACCURACY_SLOPE_CLUB + (ACCURACY_SLOPE_STRONG - ACCURACY_SLOPE_CLUB) * strength(rating);
 }
 
-/** Accuracy 0–100 over several moves, from the win% each gave up. */
-export function gameAccuracy(losses: number[]): number | null {
+const clampPercent = (x: number) => Math.max(0, Math.min(100, x));
+
+/** Accuracy 0–100 of one move that gave up `loss` win% (on the accuracy curve). */
+export function moveAccuracy(loss: number): number {
+  return clampPercent(100 * Math.exp(-ACCURACY_DECAY * ACCURACY_POWER * Math.max(0, loss)));
+}
+
+/**
+ * Accuracy 0–100 over several moves, from the win% each gave up (on the accuracy curve).
+ * `gameMoves` is how many moves the player made in the whole game, when `losses` is only a part of it.
+ */
+export function gameAccuracy(losses: number[], gameMoves = losses.length): number | null {
   if (!losses.length) return null;
-  return clampPercent(losses.reduce((sum, l) => sum + rawAccuracy(l), 0) / losses.length);
+  const mean = losses.reduce((sum, l) => sum + Math.exp(-ACCURACY_DECAY * Math.max(0, l)), 0) / losses.length;
+  const length = Math.max(10, Math.min(80, gameMoves));
+  return clampPercent(100 * mean ** (ACCURACY_POWER * (1 + LENGTH_EFFECT * Math.log(length / TYPICAL_LENGTH))));
 }
 
 /** Class from the win% lost by the move. */
@@ -282,6 +302,8 @@ export interface Classified {
   winAfter: number;
   /** Win% given up (0 for the engine's own choice). */
   loss: number;
+  /** The same on the accuracy curve; what gameAccuracy() takes. */
+  accuracyLoss: number;
   accuracy: number;
 }
 
@@ -302,9 +324,12 @@ export function classifyMove(input: ClassifyInput): Classified {
   const mates = move.san.endsWith("#");
   const isBest = before.best === uci || before.lines[0]?.uci === uci || mates;
   // The two positions are searched separately, so the best move can look slightly worse by chance.
-  const loss = isBest || input.legalMoves === 1 ? 0 : Math.max(0, winBefore - winAfter);
-  const accuracy = moveAccuracy(loss);
-  const done = (cls: MoveClass): Classified => ({ cls, winBefore, winAfter, loss, accuracy });
+  const free = isBest || input.legalMoves === 1;
+  const loss = free ? 0 : Math.max(0, winBefore - winAfter);
+  const curve = accuracySlope(input.rating);
+  const accuracyLoss = free ? 0 : Math.max(0, winFor(before.score, me, curve) - winFor(after.score, me, curve));
+  const accuracy = moveAccuracy(accuracyLoss);
+  const done = (cls: MoveClass): Classified => ({ cls, winBefore, winAfter, loss, accuracyLoss, accuracy });
 
   if (input.inBook) return done("book");
   if (input.legalMoves === 1) return done("forced");
